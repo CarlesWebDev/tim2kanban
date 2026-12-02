@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, Circle, CircleDot, Plus, Search, X } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -40,7 +41,19 @@ export function KanbanBoard() {
     updateTask,
     moveTask,
     deleteTask,
-  } = useKanbanStore();
+  } = useKanbanStore(
+    useShallow((state) => ({
+      tasks: state.tasks,
+      columns: state.columns,
+      isLoading: state.isLoading,
+      error: state.error,
+      fetchTasks: state.fetchTasks,
+      addTask: state.addTask,
+      updateTask: state.updateTask,
+      moveTask: state.moveTask,
+      deleteTask: state.deleteTask,
+    })),
+  );
 
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<"all" | TaskPriority>(
@@ -59,16 +72,29 @@ export function KanbanBoard() {
     fetchTasks();
   }, [fetchTasks]);
 
-  const filteredTasks = tasks.filter((task) => {
-    const matchesPriority =
-      priorityFilter === "all" || task.priority === priorityFilter;
+  const tasksByStatus = useMemo(() => {
     const keyword = searchQuery.toLowerCase().trim();
-    const matchesQuery =
-      !keyword ||
-      task.title.toLowerCase().includes(keyword) ||
-      (task.description ?? "").toLowerCase().includes(keyword);
-    return matchesPriority && matchesQuery;
-  });
+    const grouped: Record<TaskStatus, Task[]> = {
+      todo: [],
+      "in-progress": [],
+      done: [],
+    };
+
+    for (const task of tasks) {
+      const matchesPriority =
+        priorityFilter === "all" || task.priority === priorityFilter;
+      const matchesQuery =
+        !keyword ||
+        task.title.toLowerCase().includes(keyword) ||
+        (task.description ?? "").toLowerCase().includes(keyword);
+
+      if (matchesPriority && matchesQuery) {
+        grouped[task.status].push(task);
+      }
+    }
+
+    return grouped;
+  }, [tasks, priorityFilter, searchQuery]);
 
   const handleOpenCreate = (status: TaskStatus = "todo") => {
     setEditingTask(null);
@@ -95,13 +121,11 @@ export function KanbanBoard() {
   const handleDialogSubmit = async (payload: CreateTaskPayload) => {
     try {
       if (editingTask) {
-        await updateTask({ id: editingTask.id, ...payload });
-      } else {
-        await addTask(payload);
+        return await updateTask({ id: editingTask.id, ...payload });
       }
-      return { ok: true };
+      return await addTask(payload);
     } catch {
-      return { ok: false };
+      return { ok: false, error: "Terjadi kesalahan koneksi ke server" };
     }
   };
 
@@ -196,9 +220,7 @@ export function KanbanBoard() {
         ) : (
           <div className="grid flex-1 grid-cols-1 gap-5 md:min-h-0 md:grid-cols-3 md:grid-rows-1">
             {columns.map((column) => {
-              const columnTasks = filteredTasks.filter(
-                (task) => task.status === column.id,
-              );
+              const columnTasks = tasksByStatus[column.id];
 
               return (
                 <section

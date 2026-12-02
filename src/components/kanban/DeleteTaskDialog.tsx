@@ -30,19 +30,34 @@ export function DeleteTaskDialog({
   onEditAlertType,
 }: DeleteTaskDialogProps) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleConfirm = async () => {
     if (!task) return;
+    setDeleteError(null);
     setIsDeleting(true);
-    await onConfirm(task.id);
-    setIsDeleting(false);
-    onOpenChange(false);
-    onEditAlertType("delete");
-    onOpenAlert(true);
+    try {
+      await onConfirm(task.id);
+      onOpenChange(false);
+      onEditAlertType("delete");
+      onOpenAlert(true);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Gagal menghapus task"
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
-    <Dialog open={Boolean(task)} onOpenChange={onOpenChange}>
+    <Dialog
+      open={Boolean(task)}
+      onOpenChange={(open) => {
+        if (!open) setDeleteError(null);
+        onOpenChange(open);
+      }}
+    >
       <DialogContent className="gap-5 border-border/80 sm:max-w-[400px]">
         <DialogHeader className="space-y-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive">
@@ -60,6 +75,12 @@ export function DeleteTaskDialog({
             dibatalkan.
           </DialogDescription>
         </DialogHeader>
+
+        {deleteError && (
+          <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            {deleteError}
+          </p>
+        )}
 
         <DialogFooter className="border-t border-border/60 pt-4">
           <Button

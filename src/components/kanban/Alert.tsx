@@ -1,4 +1,4 @@
-import { CheckCircle2Icon, InfoIcon, AlertCircleIcon, AlertTriangleIcon } from "lucide-react"
+import { CheckCircle2Icon, AlertTriangleIcon } from "lucide-react"
 
 import {
   Alert,
@@ -56,9 +56,9 @@ export function AlertDemo({ alertType, onEditAlertType, open, onOpenChange }: Al
       ) : alertType == "failed" ? (
         <Alert className="max-w-md border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-50">
           <AlertTriangleIcon />
-          <AlertTitle>Failed to create task.</AlertTitle>
+          <AlertTitle>Action failed.</AlertTitle>
           <AlertDescription>
-            Something went wrong while creating your task. Please try again.
+            Something went wrong while updating your board. Please try again.
           </AlertDescription>
         </Alert>) : (
         <div></div>

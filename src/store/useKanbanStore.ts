@@ -30,6 +30,7 @@ interface KanbanStore {
   updateTask: (input: UpdateTaskInput) => Promise<TaskSubmitResult>;
   moveTask: (id: string, status: TaskStatus) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
+  clearTasks: () => void;
 }
 
 type TaskApiPayload = Omit<Task, "createdAt" | "updatedAt"> & {
@@ -50,16 +51,24 @@ const parseErrorResponse = async (
   fallback: string
 ): Promise<TaskSubmitResult> => {
   const errData = await res.json().catch(() => ({}));
+  const fieldErrors: Record<string, string> = {};
+
+  if (Array.isArray(errData?.issues)) {
+    for (const issue of errData.issues) {
+      const field = String(issue?.path?.[0] ?? "");
+      if (field && !fieldErrors[field] && typeof issue?.message === "string") {
+        fieldErrors[field] = issue.message;
+      }
+    }
+  }
+
   return {
     ok: false,
     error:
       "error" in errData && typeof errData.error === "string"
         ? errData.error
         : fallback,
-    fieldErrors:
-      "fieldErrors" in errData && typeof errData.fieldErrors === "object"
-        ? (errData.fieldErrors as Record<string, string>)
-        : undefined,
+    fieldErrors: Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined,
   };
 };
 
@@ -69,12 +78,19 @@ export const useKanbanStore = create<KanbanStore>((set, get) => ({
   isLoading: false,
   error: null,
 
+  clearTasks: () => set({ tasks: [], error: null, isLoading: false }),
+
   fetchTasks: async () => {
     set({ isLoading: true, error: null });
     try {
-      const res = await client.api.tasks.$get({}, {
-        init: { cache: "no-store" },
-      });
+      const res = await client.api.tasks.$get(
+        {},
+        { init: { cache: "no-store" } }
+      );
+      if (res.status === 401) {
+        set({ tasks: [], isLoading: false, error: null });
+        return;
+      }
       if (!res.ok) throw new Error("Gagal mengambil data tasks");
       const data = await res.json();
       set({ tasks: data.map(normalizeTask), isLoading: false });
@@ -88,7 +104,14 @@ export const useKanbanStore = create<KanbanStore>((set, get) => ({
 
   addTask: async (input) => {
     set({ error: null });
-    const res = await client.api.tasks.$post({ json: input });
+    const res = await client.api.tasks.$post({
+      json: {
+        title: input.title,
+        description: input.description,
+        status: input.status ?? "todo",
+        priority: input.priority ?? "medium",
+      },
+    });
     if (!res.ok) {
       return parseErrorResponse(res, "Gagal menambah task");
     }
@@ -99,7 +122,11 @@ export const useKanbanStore = create<KanbanStore>((set, get) => ({
 
   updateTask: async (input) => {
     set({ error: null });
-    const res = await client.api.tasks.$patch({ json: input });
+    const { id, ...payload } = input;
+    const res = await client.api.tasks[":id"].$patch({
+      param: { id },
+      json: payload,
+    });
     if (!res.ok) {
       return parseErrorResponse(res, "Gagal mengupdate task");
     }
@@ -119,8 +146,8 @@ export const useKanbanStore = create<KanbanStore>((set, get) => ({
 
   deleteTask: async (id) => {
     set({ error: null });
-    const res = await client.api.tasks.$delete({
-      query: { id },
+    const res = await client.api.tasks[":id"].$delete({
+      param: { id },
     });
     if (!res.ok) {
       const errResult = await parseErrorResponse(res, "Gagal menghapus task");

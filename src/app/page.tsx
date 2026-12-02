@@ -1,9 +1,9 @@
-import { KanbanBoard } from '../components/kanban/KanbanBoard';
+import { AuthGate } from "@/components/auth/AuthGate";
 
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-background">
-      <KanbanBoard />
+      <AuthGate />
     </main>
   );
 }

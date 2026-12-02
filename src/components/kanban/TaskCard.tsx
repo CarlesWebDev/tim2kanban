@@ -40,7 +40,7 @@ export function TaskCard({
   onStatusChange,
 }: TaskCardProps) {
   const priority = priorityMeta[task.priority];
-  const shortId = task.id.replace("task-", "TSK-").slice(0, 7).toUpperCase();
+  const shortId = `TSK-${task.id.slice(0, 6).toUpperCase()}`;
 
   return (
     <Card className="group shrink-0 gap-3 rounded-lg border-border/70 bg-card py-3.5 shadow-none transition-colors hover:border-foreground/25">
