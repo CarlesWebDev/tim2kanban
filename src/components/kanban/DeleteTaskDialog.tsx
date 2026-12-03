@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { MOTION_EASE } from '@/components/motion/MotionProvider';
 import { Button } from '../../components/ui/button';
 import {
   Dialog,
@@ -61,26 +63,33 @@ export function DeleteTaskDialog({
       <DialogContent className="gap-5 border-border/80 sm:max-w-[400px]">
         <DialogHeader className="space-y-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive">
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
           </div>
-          <DialogTitle className="text-base font-semibold tracking-tight">
-            Hapus Task?
+          <DialogTitle className="text-base font-medium tracking-tight">
+            Hapus Task
           </DialogTitle>
           <DialogDescription className="text-xs leading-relaxed">
             Task{' '}
             <span className="font-medium text-foreground">
               &ldquo;{task?.title}&rdquo;
             </span>{' '}
-            akan dihapus secara permanen dari board. Tindakan ini tidak dapat
-            dibatalkan.
+            akan dihapus permanen dari papan dan tidak dapat dikembalikan.
           </DialogDescription>
         </DialogHeader>
 
-        {deleteError && (
-          <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-            {deleteError}
-          </p>
-        )}
+        <AnimatePresence>
+          {deleteError && (
+            <motion.p
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: MOTION_EASE }}
+              className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+            >
+              {deleteError}
+            </motion.p>
+          )}
+        </AnimatePresence>
 
         <DialogFooter className="border-t border-border/60 pt-4">
           <Button

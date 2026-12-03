@@ -1,16 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Eye, EyeOff, User } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { signIn, signOut, signUp, useSession } from "@/app/lib/auth-client";
+import { AuthPreview } from "@/components/auth/AuthPreview";
+import { ProfileDialog } from "@/components/auth/ProfileDialog";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
+import { MOTION_EASE } from "@/components/motion/MotionProvider";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,14 +23,17 @@ export function AuthGate() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const resetForm = (nextMode: "login" | "register" = "login") => {
     setMode(nextMode);
     setName("");
     setEmail("");
     setPassword("");
+    setShowPassword(false);
     setError(null);
   };
 
@@ -64,56 +66,119 @@ export function AuthGate() {
   };
 
   const handleLogout = async () => {
+    setProfileOpen(false);
     await signOut();
     clearTasks();
     resetForm("login");
   };
 
-  if (isPending) {
-    return (
-      <div className="mx-auto max-w-6xl space-y-6 p-6">
-        <Skeleton className="h-12 w-full rounded-lg" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-96 w-full rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {isPending ? (
+        <motion.div
+          key="pending"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: MOTION_EASE }}
+          className="mx-auto max-w-6xl space-y-6 p-6"
+        >
+          <Skeleton className="h-12 w-full rounded-lg" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-96 w-full rounded-xl" />
+            ))}
+          </div>
+        </motion.div>
+      ) : !session ? (
+        <motion.div
+          key="auth"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: MOTION_EASE }}
+          className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
+        >
+        <div className="flex flex-col justify-between px-6 py-6 sm:px-10">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium tracking-tight text-foreground">
+              Next Kanban
+            </span>
+            <ThemeToggle />
+          </div>
 
-  if (!session) {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle className="text-lg">
-              {mode === "login" ? "Masuk ke Kanban" : "Daftar Akun Baru"}
-            </CardTitle>
-            <CardDescription className="text-xs">
-              {mode === "login"
-                ? "Login untuk melihat dan mengelola papan tugas milikmu."
-                : "Buat akun baru untuk mulai mencatat tugas secara pribadi."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === "register" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="name" className="text-xs">
-                    Nama
-                  </Label>
-                  <Input
-                    id="name"
-                    required
-                    placeholder="Nama lengkap"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </div>
-              )}
+          <div className="mx-auto my-auto w-full max-w-sm py-12">
+            <div className="space-y-2">
+              <h1 className="text-2xl font-medium tracking-tight text-foreground">
+                {mode === "login" ? "Masuk ke papan tugas" : "Buat akun baru"}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Catat, prioritaskan, dan pantau progres tugas harian dalam satu
+                papan yang tenang.
+              </p>
+            </div>
 
-              <div className="space-y-1.5">
+            <div
+              role="tablist"
+              aria-label="Mode autentikasi"
+              className="mt-6 grid grid-cols-2 rounded-lg border border-border bg-muted/50 p-1"
+            >
+              {(["login", "register"] as const).map((tabMode) => {
+                const isActive = mode === tabMode;
+                return (
+                  <button
+                    key={tabMode}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => resetForm(tabMode)}
+                    className={`relative rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                      isActive
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="auth-mode-pill"
+                        transition={{ duration: 0.22, ease: MOTION_EASE }}
+                        className="absolute inset-0 rounded-md bg-background shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {tabMode === "login" ? "Masuk" : "Daftar"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <AnimatePresence initial={false}>
+                {mode === "register" && (
+                  <motion.div
+                    key="register-name"
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18, ease: MOTION_EASE }}
+                    className="space-y-2"
+                  >
+                    <Label htmlFor="name" className="text-xs">
+                      Nama
+                    </Label>
+                    <Input
+                      id="name"
+                      required
+                      placeholder="Nama lengkap"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="space-y-2">
                 <Label htmlFor="email" className="text-xs">
                   Email
                 </Label>
@@ -127,19 +192,38 @@ export function AuthGate() {
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="password" className="text-xs">
                   Password
                 </Label>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  minLength={8}
-                  placeholder="Minimal 8 karakter"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    placeholder="Minimal 8 karakter"
+                    className="pr-9"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                    aria-label={
+                      showPassword
+                        ? "Sembunyikan password"
+                        : "Tampilkan password"
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.5} />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {error && (
@@ -155,43 +239,72 @@ export function AuthGate() {
                     ? "Masuk"
                     : "Daftar"}
               </Button>
-
-              <p className="text-center text-xs text-muted-foreground">
-                {mode === "login" ? "Belum punya akun? " : "Sudah punya akun? "}
-                <button
-                  type="button"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                  onClick={() => {
-                    resetForm(mode === "login" ? "register" : "login");
-                  }}
-                >
-                  {mode === "login" ? "Daftar" : "Masuk"}
-                </button>
-              </p>
             </form>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
-          <div className="text-sm font-medium">
-            Halo, <span className="font-semibold">{session.user.name}</span>
-            <span className="ml-2 text-xs text-muted-foreground">
-              ({session.user.email})
-            </span>
           </div>
-          <Button variant="outline" size="sm" onClick={handleLogout}>
-            Logout
-          </Button>
-        </div>
-      </header>
 
-      <KanbanBoard key={session.user.id} />
-    </div>
+          <p className="text-xs text-muted-foreground">
+            Papan tugas pribadi · Data tersimpan aman per akun
+          </p>
+        </div>
+
+        <aside className="hidden flex-col items-center justify-center border-l border-border/60 bg-muted/35 p-10 lg:flex">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, ease: MOTION_EASE }}
+            className="w-full max-w-2xl space-y-4"
+          >
+            <AuthPreview />
+          </motion.div>
+        </aside>
+        </motion.div>
+      ) : (
+        <motion.div
+          key="board"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.24, ease: MOTION_EASE }}
+          className="flex min-h-screen flex-col md:h-screen md:overflow-hidden"
+        >
+          <header className="shrink-0 border-b border-border bg-background">
+            <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+              <span className="text-sm font-medium tracking-tight text-foreground">
+                Next Kanban
+              </span>
+              <div className="flex items-center gap-1">
+                <ThemeToggle />
+                <motion.div whileTap={{ scale: 0.98 }} className="inline-flex">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-2 px-2 text-xs font-medium text-foreground hover:bg-muted"
+                    onClick={() => setProfileOpen(true)}
+                    aria-label="Buka profil akun"
+                  >
+                    <span className="flex h-6 w-6 items-center justify-center rounded-md border border-border bg-muted/60 text-muted-foreground">
+                      <User className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </span>
+                    <span className="max-w-36 truncate">
+                      {session.user.name}
+                    </span>
+                  </Button>
+                </motion.div>
+              </div>
+            </div>
+          </header>
+
+          <KanbanBoard key={session.user.id} />
+
+          <ProfileDialog
+            open={profileOpen}
+            onOpenChange={setProfileOpen}
+            user={session.user}
+            onLogout={handleLogout}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

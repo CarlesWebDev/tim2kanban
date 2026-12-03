@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AnimatePresence, motion } from "motion/react";
+import { MOTION_EASE } from "@/components/motion/MotionProvider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -102,13 +104,13 @@ export function TaskDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-5 border-border/80 sm:max-w-[440px]">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-base font-semibold tracking-tight">
-            {initialTask ? "Edit Task" : "New Task"}
+          <DialogTitle className="text-base font-medium tracking-tight">
+            {initialTask ? "Edit Task" : "Task Baru"}
           </DialogTitle>
           <DialogDescription className="text-xs">
             {initialTask
-              ? "Perbarui detail tugas dan sinkronkan ke board."
-              : "Tambahkan item pekerjaan baru ke kolom yang dipilih."}
+              ? "Perbarui detail tugas di papan."
+              : "Tambahkan tugas baru ke kolom yang dipilih."}
           </DialogDescription>
         </DialogHeader>
 
@@ -122,13 +124,13 @@ export function TaskDialog({
               control={form.control}
               name="title"
               render={({ field }) => (
-                <FormItem className="space-y-1.5">
+                <FormItem className="space-y-2">
                   <FormLabel className="text-xs font-medium text-foreground/80">
-                    Title
+                    Judul
                   </FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Misal: Refactor endpoint PATCH /api/tasks"
+                      placeholder="Contoh: Perbaiki endpoint PATCH /api/tasks"
                       className="h-9 text-sm"
                       {...field}
                     />
@@ -142,13 +144,13 @@ export function TaskDialog({
               control={form.control}
               name="description"
               render={({ field }) => (
-                <FormItem className="space-y-1.5">
+                <FormItem className="space-y-2">
                   <FormLabel className="text-xs font-medium text-foreground/80">
-                    Description
+                    Deskripsi
                   </FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Catatan singkat atau konteks pekerjaan..."
+                      placeholder="Catatan singkat atau konteks tugas"
                       className="h-9 text-sm"
                       {...field}
                     />
@@ -163,7 +165,7 @@ export function TaskDialog({
                 control={form.control}
                 name="status"
                 render={({ field }) => (
-                  <FormItem className="space-y-1.5">
+                  <FormItem className="space-y-2">
                     <FormLabel className="text-xs font-medium text-foreground/80">
                       Status
                     </FormLabel>
@@ -197,9 +199,9 @@ export function TaskDialog({
                 control={form.control}
                 name="priority"
                 render={({ field }) => (
-                  <FormItem className="space-y-1.5">
+                  <FormItem className="space-y-2">
                     <FormLabel className="text-xs font-medium text-foreground/80">
-                      Priority
+                      Prioritas
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
@@ -212,13 +214,13 @@ export function TaskDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="low" className="text-xs">
-                          Low
+                          Rendah
                         </SelectItem>
                         <SelectItem value="medium" className="text-xs">
-                          Medium
+                          Sedang
                         </SelectItem>
                         <SelectItem value="high" className="text-xs">
-                          High
+                          Tinggi
                         </SelectItem>
                       </SelectContent>
                     </Select>
@@ -228,11 +230,19 @@ export function TaskDialog({
               />
             </div>
 
-            {formError && (
-              <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-                {formError}
-              </p>
-            )}
+            <AnimatePresence>
+              {formError && (
+                <motion.p
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: MOTION_EASE }}
+                  className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                >
+                  {formError}
+                </motion.p>
+              )}
+            </AnimatePresence>
 
             <DialogFooter className="border-t border-border/60 pt-4">
               <Button
