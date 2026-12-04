@@ -1,17 +1,31 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, User } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { signIn, signOut, signUp, useSession } from "@/app/lib/auth-client";
+import {
+  loginSchema,
+  registerSchema,
+  type AuthFormValues,
+} from "@/app/lib/validations/auth";
 import { AuthPreview } from "@/components/auth/AuthPreview";
 import { ProfileDialog } from "@/components/auth/ProfileDialog";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { MOTION_EASE } from "@/components/motion/MotionProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKanbanStore } from "@/store/useKanbanStore";
 
@@ -20,38 +34,47 @@ export function AuthGate() {
   const clearTasks = useKanbanStore((state) => state.clearTasks);
 
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  const form = useForm<AuthFormValues>({
+    resolver: zodResolver(mode === "register" ? registerSchema : loginSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+    },
+  });
 
   const resetForm = (nextMode: "login" | "register" = "login") => {
     setMode(nextMode);
-    setName("");
-    setEmail("");
-    setPassword("");
+    form.reset({ name: "", email: "", password: "" });
+    form.clearErrors();
     setShowPassword(false);
     setError(null);
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleValidSubmit = async (values: AuthFormValues) => {
     setError(null);
-    setIsSubmitting(true);
 
     try {
       if (mode === "register") {
-        const res = await signUp.email({ name, email, password });
+        const res = await signUp.email({
+          name: values.name?.trim() ?? "",
+          email: values.email,
+          password: values.password,
+        });
         if (res.error) {
           setError(res.error.message ?? "Gagal mendaftar akun");
         } else {
           resetForm("login");
         }
       } else {
-        const res = await signIn.email({ email, password });
+        const res = await signIn.email({
+          email: values.email,
+          password: values.password,
+        });
         if (res.error) {
           setError(res.error.message ?? "Email atau password salah");
         } else {
@@ -60,8 +83,6 @@ export function AuthGate() {
       }
     } catch {
       setError("Terjadi kesalahan koneksi ke server");
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -181,110 +202,126 @@ export function AuthGate() {
               })}
             </motion.div>
 
-            <motion.form
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.42, delay: 0.2, ease: MOTION_EASE }}
-              onSubmit={handleSubmit}
-              className="mt-6 space-y-4"
-            >
-              <AnimatePresence initial={false}>
-                {mode === "register" && (
-                  <motion.div
-                    key="register-name"
-                    initial={{ opacity: 0, y: -10, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                    transition={{ duration: 0.22, ease: MOTION_EASE }}
-                    className="space-y-2"
-                  >
-                    <Label htmlFor="name" className="text-xs">
-                      Nama
-                    </Label>
-                    <Input
-                      id="name"
-                      required
-                      placeholder="Nama lengkap"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            <Form {...form}>
+              <motion.form
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.42, delay: 0.2, ease: MOTION_EASE }}
+                onSubmit={form.handleSubmit(handleValidSubmit)}
+                noValidate
+                className="mt-6 space-y-4"
+              >
+                <AnimatePresence initial={false}>
+                  {mode === "register" && (
+                    <motion.div
+                      key="register-name"
+                      initial={{ opacity: 0, y: -10, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                      transition={{ duration: 0.22, ease: MOTION_EASE }}
+                    >
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem className="space-y-2">
+                            <FormLabel className="text-xs">Nama</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Nama lengkap" {...field} />
+                            </FormControl>
+                            <FormMessage className="text-xs" />
+                          </FormItem>
+                        )}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs">
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  required
-                  placeholder="nama@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel className="text-xs">Email</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="nama@email.com"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage className="text-xs" />
+                    </FormItem>
+                  )}
                 />
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-xs">
-                  Password
-                </Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    minLength={8}
-                    placeholder="Minimal 8 karakter"
-                    className="pr-9"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-                    aria-label={
-                      showPassword
-                        ? "Sembunyikan password"
-                        : "Tampilkan password"
-                    }
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel className="text-xs">Password</FormLabel>
+                      <div className="relative">
+                        <FormControl>
+                          <Input
+                            type={showPassword ? "text" : "password"}
+                            placeholder="Minimal 8 karakter"
+                            className="pr-9"
+                            {...field}
+                          />
+                        </FormControl>
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                          aria-label={
+                            showPassword
+                              ? "Sembunyikan password"
+                              : "Tampilkan password"
+                          }
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+                          ) : (
+                            <Eye className="h-4 w-4" strokeWidth={1.5} />
+                          )}
+                        </button>
+                      </div>
+                      <FormMessage className="text-xs" />
+                    </FormItem>
+                  )}
+                />
+
+                <AnimatePresence>
+                  {error && (
+                    <motion.p
+                      key={error}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.35, ease: MOTION_EASE }}
+                      className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                    >
+                      {error}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+
+                <motion.div whileTap={{ scale: 0.97 }}>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={form.formState.isSubmitting}
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" strokeWidth={1.5} />
-                    ) : (
-                      <Eye className="h-4 w-4" strokeWidth={1.5} />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <AnimatePresence>
-                {error && (
-                  <motion.p
-                    key={error}
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.35, ease: MOTION_EASE }}
-                    className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
-                  >
-                    {error}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-
-              <motion.div whileTap={{ scale: 0.97 }}>
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting
-                    ? "Memproses..."
-                    : mode === "login"
-                      ? "Masuk"
-                      : "Daftar"}
-                </Button>
-              </motion.div>
-            </motion.form>
+                    {form.formState.isSubmitting
+                      ? "Memproses..."
+                      : mode === "login"
+                        ? "Masuk"
+                        : "Daftar"}
+                  </Button>
+                </motion.div>
+              </motion.form>
+            </Form>
           </div>
 
           <motion.p
