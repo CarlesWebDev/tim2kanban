@@ -100,25 +100,49 @@ export function AuthGate() {
           className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
         >
         <div className="flex flex-col justify-between px-6 py-6 sm:px-10">
-          <div className="flex items-center justify-between">
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: MOTION_EASE }}
+            className="flex items-center justify-between"
+          >
             <span className="text-sm font-medium tracking-tight text-foreground">
               Next Kanban
             </span>
             <ThemeToggle />
-          </div>
+          </motion.div>
 
           <div className="mx-auto my-auto w-full max-w-sm py-12">
             <div className="space-y-2">
-              <h1 className="text-2xl font-medium tracking-tight text-foreground">
-                {mode === "login" ? "Masuk ke papan tugas" : "Buat akun baru"}
-              </h1>
-              <p className="text-sm text-muted-foreground">
+              <div className="overflow-hidden">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.h1
+                    key={mode}
+                    initial={{ opacity: 0, y: 18, filter: "blur(4px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -16, filter: "blur(4px)" }}
+                    transition={{ duration: 0.25, ease: MOTION_EASE }}
+                    className="text-2xl font-medium tracking-tight text-foreground"
+                  >
+                    {mode === "login" ? "Masuk ke papan tugas" : "Buat akun baru"}
+                  </motion.h1>
+                </AnimatePresence>
+              </div>
+              <motion.p
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.08, ease: MOTION_EASE }}
+                className="text-sm text-muted-foreground"
+              >
                 Catat, prioritaskan, dan pantau progres tugas harian dalam satu
                 papan yang tenang.
-              </p>
+              </motion.p>
             </div>
 
-            <div
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.14, ease: MOTION_EASE }}
               role="tablist"
               aria-label="Mode autentikasi"
               className="mt-6 grid grid-cols-2 rounded-lg border border-border bg-muted/50 p-1"
@@ -141,7 +165,11 @@ export function AuthGate() {
                     {isActive && (
                       <motion.span
                         layoutId="auth-mode-pill"
-                        transition={{ duration: 0.22, ease: MOTION_EASE }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 520,
+                          damping: 32,
+                        }}
                         className="absolute inset-0 rounded-md bg-background shadow-xs"
                       />
                     )}
@@ -151,17 +179,23 @@ export function AuthGate() {
                   </button>
                 );
               })}
-            </div>
+            </motion.div>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <motion.form
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.2, ease: MOTION_EASE }}
+              onSubmit={handleSubmit}
+              className="mt-6 space-y-4"
+            >
               <AnimatePresence initial={false}>
                 {mode === "register" && (
                   <motion.div
                     key="register-name"
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.18, ease: MOTION_EASE }}
+                    initial={{ opacity: 0, y: -10, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                    transition={{ duration: 0.22, ease: MOTION_EASE }}
                     className="space-y-2"
                   >
                     <Label htmlFor="name" className="text-xs">
@@ -226,36 +260,47 @@ export function AuthGate() {
                 </div>
               </div>
 
-              {error && (
-                <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-                  {error}
-                </p>
-              )}
+              <AnimatePresence>
+                {error && (
+                  <motion.p
+                    key={error}
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.35, ease: MOTION_EASE }}
+                    className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                  >
+                    {error}
+                  </motion.p>
+                )}
+              </AnimatePresence>
 
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting
-                  ? "Memproses..."
-                  : mode === "login"
-                    ? "Masuk"
-                    : "Daftar"}
-              </Button>
-            </form>
+              <motion.div whileTap={{ scale: 0.97 }}>
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting
+                    ? "Memproses..."
+                    : mode === "login"
+                      ? "Masuk"
+                      : "Daftar"}
+                </Button>
+              </motion.div>
+            </motion.form>
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4, delay: 0.3, ease: MOTION_EASE }}
+            className="text-xs text-muted-foreground"
+          >
             Papan tugas pribadi · Data tersimpan aman per akun
-          </p>
+          </motion.p>
         </div>
 
         <aside className="hidden flex-col items-center justify-center border-l border-border/60 bg-muted/35 p-10 lg:flex">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.36, ease: MOTION_EASE }}
-            className="w-full max-w-2xl space-y-4"
-          >
-            <AuthPreview />
-          </motion.div>
+          <div className="w-full max-w-2xl space-y-4">
+            <AuthPreview mode={mode} />
+          </div>
         </aside>
         </motion.div>
       ) : (
