@@ -50,6 +50,7 @@ const routes = app
         .insert(tasks)
         .values({
           ...data,
+          dueDate: data.dueDate ? data.dueDate : null,
           userId: user.id,
         })
         .returning();
@@ -81,6 +82,9 @@ const routes = app
         .update(tasks)
         .set({
           ...data,
+          ...(data.dueDate !== undefined
+            ? { dueDate: data.dueDate ? data.dueDate : null }
+            : {}),
           updatedAt: new Date(),
         })
         .where(and(eq(tasks.id, id), eq(tasks.userId, user.id)))

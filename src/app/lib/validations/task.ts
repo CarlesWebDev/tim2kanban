@@ -11,8 +11,20 @@ export const taskSchema = z.object({
     .trim()
     .min(1, "Deskripsi tidak boleh kosong")
     .max(500, "Deskripsi maksimal 500 karakter"),
-  status: z.enum(["todo", "in-progress", "done"]),
+  status: z.enum(["backlog", "todo", "in-progress", "done"]),
   priority: z.enum(["low", "medium", "high"]),
+  assignee: z
+    .string()
+    .trim()
+    .max(60, "Penanggung jawab maksimal 60 karakter"),
+  dueDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid")
+    .or(z.literal(""))
+    .optional()
+    .nullable(),
+  isInnovation: z.boolean(),
 });
 
 export const updateTaskSchema = taskSchema.partial();

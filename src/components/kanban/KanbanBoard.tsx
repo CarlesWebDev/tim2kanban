@@ -1,6 +1,17 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, Circle, CircleDot, Plus, Search, X } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Circle,
+  CircleDot,
+  Copy,
+  Crosshair,
+  Layers,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useShallow } from "zustand/react/shallow";
 import { MOTION_EASE } from "@/components/motion/MotionProvider";
@@ -26,11 +37,30 @@ import { TaskDialog } from "./TaskDialog";
 import { DeleteTaskDialog } from "./DeleteTaskDialog";
 import { AlertDemo, AlertType } from "./Alert";
 
+const WIP_LIMIT = 3;
+
 const columnIcons: Record<TaskStatus, ReactNode> = {
+  backlog: <Layers className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
   todo: <Circle className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
   "in-progress": <CircleDot className="h-4 w-4 text-primary" strokeWidth={1.5} />,
   done: <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />,
 };
+
+function isDueTodayOrOverdue(dueDate?: string | null) {
+  if (!dueDate) return false;
+  const parsed = new Date(`${dueDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return false;
+  const now = new Date();
+  const endOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    23,
+    59,
+    59,
+  );
+  return parsed.getTime() <= endOfToday.getTime();
+}
 
 export function KanbanBoard() {
   const {
@@ -61,6 +91,8 @@ export function KanbanBoard() {
   const [priorityFilter, setPriorityFilter] = useState<"all" | TaskPriority>(
     "all",
   );
+  const [focusOnly, setFocusOnly] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   const [alertMsg, setAlertMsg] = useState<boolean>(false);
   const [alertType, setAlertType] = useState<AlertType>("none");
@@ -131,6 +163,7 @@ export function KanbanBoard() {
   const tasksByStatus = useMemo(() => {
     const keyword = searchQuery.toLowerCase().trim();
     const grouped: Record<TaskStatus, Task[]> = {
+      backlog: [],
       todo: [],
       "in-progress": [],
       done: [],
@@ -142,15 +175,22 @@ export function KanbanBoard() {
       const matchesQuery =
         !keyword ||
         task.title.toLowerCase().includes(keyword) ||
-        (task.description ?? "").toLowerCase().includes(keyword);
+        (task.description ?? "").toLowerCase().includes(keyword) ||
+        task.assignee.toLowerCase().includes(keyword);
+      const matchesFocus =
+        !focusOnly ||
+        (task.status !== "done" &&
+          (task.priority === "high" ||
+            task.isInnovation ||
+            isDueTodayOrOverdue(task.dueDate)));
 
-      if (matchesPriority && matchesQuery) {
+      if (matchesPriority && matchesQuery && matchesFocus) {
         grouped[task.status].push(task);
       }
     }
 
     return grouped;
-  }, [tasks, priorityFilter, searchQuery]);
+  }, [tasks, priorityFilter, searchQuery, focusOnly]);
 
   const handleOpenCreate = (status: TaskStatus = "todo") => {
     setEditingTask(null);
@@ -189,10 +229,47 @@ export function KanbanBoard() {
     await moveTask(id, status);
   };
 
+  const handleToggleInnovation = async (task: Task) => {
+    await updateTask({ id: task.id, isInnovation: !task.isInnovation });
+  };
+
+  const handleCopySummary = async () => {
+    const lines: string[] = [
+      `Ringkasan Progres Kanban (${progress.done}/${progress.total} selesai)`,
+      "",
+    ];
+
+    for (const col of columns) {
+      const items = tasks.filter((t) => t.status === col.id);
+      lines.push(`## ${col.title} (${items.length})`);
+      if (items.length === 0) {
+        lines.push("- (Kosong)");
+      } else {
+        for (const item of items) {
+          const tags: string[] = [];
+          if (item.isInnovation) tags.push("Inovasi");
+          if (item.assignee) tags.push(item.assignee);
+          if (item.dueDate) tags.push(`Tenggat: ${item.dueDate}`);
+          const suffix = tags.length > 0 ? ` [${tags.join(" · ")}]` : "";
+          lines.push(`- ${item.title}${suffix}`);
+        }
+      }
+      lines.push("");
+    }
+
+    try {
+      await navigator.clipboard.writeText(lines.join("\n").trim());
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors.
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 border-b border-border/60 bg-background">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-base font-medium tracking-tight text-foreground">
               Papan Tugas
@@ -273,6 +350,41 @@ export function KanbanBoard() {
               </SelectContent>
             </Select>
 
+            <Button
+              type="button"
+              variant={focusOnly ? "secondary" : "outline"}
+              size="sm"
+              className={`h-8 gap-1.5 px-2.5 text-xs shadow-none ${
+                focusOnly
+                  ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
+                  : ""
+              }`}
+              onClick={() => setFocusOnly((prev) => !prev)}
+              aria-pressed={focusOnly}
+              title="Tampilkan tugas prioritas tinggi, inovasi, atau mendekati tenggat"
+            >
+              <Crosshair className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span className="hidden sm:inline">Fokus Hari Ini</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 px-2.5 text-xs shadow-none"
+              onClick={() => void handleCopySummary()}
+              title="Salin ringkasan progres untuk laporan standup"
+            >
+              {copiedSummary ? (
+                <Check className="h-3.5 w-3.5 text-emerald-500" strokeWidth={1.5} />
+              ) : (
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+              )}
+              <span className="hidden md:inline">
+                {copiedSummary ? "Tersalin" : "Ringkasan"}
+              </span>
+            </Button>
+
             <motion.div whileTap={{ scale: 0.98 }} className="inline-flex">
               <Button
                 type="button"
@@ -291,7 +403,37 @@ export function KanbanBoard() {
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 md:min-h-0">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 md:min-h-0">
+        {focusOnly && (
+          <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2 text-xs">
+            <div className="flex items-center gap-2 text-foreground">
+              <Crosshair className="h-3.5 w-3.5 text-primary" strokeWidth={1.5} />
+              <span>
+                <span className="font-medium">Fokus Hari Ini aktif</span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  · Menampilkan{" "}
+                  <span className="tabular-nums">
+                    {Object.values(tasksByStatus).reduce(
+                      (sum, list) => sum + list.length,
+                      0,
+                    )}
+                  </span>{" "}
+                  dari <span className="tabular-nums">{tasks.length}</span> tugas
+                  (Prioritas Tinggi, Inovasi, atau Tenggat hari ini/terlambat)
+                </span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFocusOnly(false)}
+              className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Tampilkan semua
+            </button>
+          </div>
+        )}
+
         {error && (
           <div className="shrink-0 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive">
             {error}
@@ -303,7 +445,7 @@ export function KanbanBoard() {
             Memuat tugas...
           </div>
         ) : (
-          <div className="grid flex-1 grid-cols-1 gap-5 md:min-h-0 md:grid-cols-3 md:grid-rows-1">
+          <div className="grid flex-1 grid-cols-1 gap-4 md:min-h-0 md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-1">
             {columns.map((column, columnIndex) => {
               const columnTasks = tasksByStatus[column.id];
               const isDropTarget = dragOverColumn === column.id;
@@ -358,10 +500,23 @@ export function KanbanBoard() {
                       </h2>
                       <Badge
                         variant="secondary"
-                        className="h-5 min-w-5 justify-center rounded-md px-1.5 text-xs font-medium tabular-nums"
+                        className={`h-5 min-w-5 justify-center rounded-md px-1.5 text-xs font-medium tabular-nums ${
+                          column.id === "in-progress" &&
+                          columnTasks.length >= WIP_LIMIT
+                            ? "border border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                            : ""
+                        }`}
                       >
-                        {columnTasks.length}
+                        {column.id === "in-progress"
+                          ? `${columnTasks.length}/${WIP_LIMIT}`
+                          : columnTasks.length}
                       </Badge>
+                      {column.id === "in-progress" &&
+                        columnTasks.length >= WIP_LIMIT && (
+                          <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                            WIP penuh
+                          </span>
+                        )}
                     </div>
 
                     <Button
@@ -416,6 +571,7 @@ export function KanbanBoard() {
                                 onEdit={handleOpenEdit}
                                 onDelete={handleRequestDelete}
                                 onStatusChange={handleStatusChange}
+                                onToggleInnovation={handleToggleInnovation}
                                 onDragStart={setDraggingTaskId}
                                 onDragEnd={() => {
                                   setDraggingTaskId(null);

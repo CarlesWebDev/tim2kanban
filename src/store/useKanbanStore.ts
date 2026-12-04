@@ -10,6 +10,9 @@ interface CreateTaskInput {
   description: string;
   status?: TaskStatus;
   priority?: TaskPriority;
+  assignee?: string;
+  dueDate?: string | null;
+  isInnovation?: boolean;
 }
 
 interface UpdateTaskInput {
@@ -18,6 +21,9 @@ interface UpdateTaskInput {
   description?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
+  assignee?: string;
+  dueDate?: string | null;
+  isInnovation?: boolean;
 }
 
 interface KanbanStore {
@@ -110,6 +116,9 @@ export const useKanbanStore = create<KanbanStore>((set, get) => ({
         description: input.description,
         status: input.status ?? "todo",
         priority: input.priority ?? "medium",
+        assignee: input.assignee ?? "",
+        dueDate: input.dueDate ?? null,
+        isInnovation: input.isInnovation ?? false,
       },
     });
     if (!res.ok) {

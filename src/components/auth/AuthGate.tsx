@@ -350,7 +350,7 @@ export function AuthGate() {
           className="flex min-h-screen flex-col md:h-screen md:overflow-hidden"
         >
           <header className="shrink-0 border-b border-border bg-background">
-            <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
               <span className="text-sm font-medium tracking-tight text-foreground">
                 Next Kanban
               </span>

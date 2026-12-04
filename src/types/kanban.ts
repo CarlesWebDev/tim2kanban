@@ -1,4 +1,4 @@
-export type TaskStatus = "todo" | "in-progress" | "done";
+export type TaskStatus = "backlog" | "todo" | "in-progress" | "done";
 export type TaskPriority = "low" | "medium" | "high";
 
 
@@ -8,6 +8,9 @@ export interface Task {
   description?: string;
   status: TaskStatus;
   priority: TaskPriority;
+  assignee: string;
+  dueDate?: string | null;
+  isInnovation: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,6 +20,9 @@ export interface CreateTaskPayload {
   description: string;
   status: TaskStatus;
   priority: TaskPriority;
+  assignee: string;
+  dueDate?: string | null;
+  isInnovation: boolean;
 }
 
 export type Column = {

@@ -1,7 +1,8 @@
-import { pgTable, pgEnum, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 
 export const taskStatusEnum = pgEnum("task_status", [
+  "backlog",
   "todo",
   "in-progress",
   "done",
@@ -21,6 +22,9 @@ export const tasks = pgTable("tasks", {
   description: text("description").notNull().default(""),
   status: taskStatusEnum("status").default("todo").notNull(),
   priority: taskPriorityEnum("priority").default("medium").notNull(),
+  assignee: text("assignee").notNull().default(""),
+  dueDate: text("due_date"),
+  isInnovation: boolean("is_innovation").notNull().default(false),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),

@@ -71,6 +71,9 @@ export function TaskDialog({
       description: initialTask?.description ?? "",
       status: initialTask?.status ?? defaultStatus,
       priority: initialTask?.priority ?? "medium",
+      assignee: initialTask?.assignee ?? "",
+      dueDate: initialTask?.dueDate ?? "",
+      isInnovation: initialTask?.isInnovation ?? false,
     },
   });
 
@@ -82,6 +85,9 @@ export function TaskDialog({
       description: values.description,
       status: values.status,
       priority: values.priority,
+      assignee: values.assignee,
+      dueDate: values.dueDate ? values.dueDate : null,
+      isInnovation: values.isInnovation,
     });
 
     if (!result.ok) {
@@ -179,6 +185,9 @@ export function TaskDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                        <SelectItem value="backlog" className="text-xs">
+                          Backlog
+                        </SelectItem>
                         <SelectItem value="todo" className="text-xs">
                           To Do
                         </SelectItem>
@@ -229,6 +238,74 @@ export function TaskDialog({
                 )}
               />
             </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <FormField
+                control={form.control}
+                name="assignee"
+                render={({ field }) => (
+                  <FormItem className="space-y-2">
+                    <FormLabel className="text-xs font-medium text-foreground/80">
+                      Penanggung Jawab
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Nama anggota"
+                        className="h-9 text-sm"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-xs" />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="dueDate"
+                render={({ field }) => (
+                  <FormItem className="space-y-2">
+                    <FormLabel className="text-xs font-medium text-foreground/80">
+                      Tenggat
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="date"
+                        className="h-9 text-xs"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-xs" />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="isInnovation"
+              render={({ field }) => (
+                <FormItem>
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 text-xs transition-colors hover:bg-muted/50">
+                    <div>
+                      <p className="font-medium text-foreground">
+                        Kartu Inovasi Utama
+                      </p>
+                      <p className="text-muted-foreground">
+                        Tandai kartu ini sebagai highlight saat demo & pitching
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={field.value}
+                      onChange={(e) => field.onChange(e.target.checked)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                  </label>
+                </FormItem>
+              )}
+            />
 
             <AnimatePresence>
               {formError && (

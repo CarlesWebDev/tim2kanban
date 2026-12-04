@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Calendar, Pencil, Pin, Trash2, User } from "lucide-react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import {
@@ -25,6 +25,7 @@ interface TaskCardProps {
   onEdit: (task: Task) => void;
   onDelete: (id: string) => void;
   onStatusChange: (id: string, status: TaskStatus) => void;
+  onToggleInnovation?: (task: Task) => void;
   onDragStart?: (id: string) => void;
   onDragEnd?: () => void;
 }
@@ -66,18 +67,48 @@ function formatRelativeDate(value?: Date | string) {
   }).format(date);
 }
 
+function getDueMeta(dueDate: string | null | undefined, status: TaskStatus) {
+  if (!dueDate) return null;
+  const parsed = new Date(`${dueDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((parsed.getTime() - today.getTime()) / 86_400_000);
+
+  if (diffDays < 0 && status !== "done") {
+    return { label: "Terlambat", isUrgent: true };
+  }
+  if (diffDays === 0) {
+    return { label: "Hari ini", isUrgent: status !== "done" };
+  }
+  if (diffDays === 1) {
+    return { label: "Besok", isUrgent: false };
+  }
+
+  return {
+    label: new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "short",
+    }).format(parsed),
+    isUrgent: false,
+  };
+}
+
 export function TaskCard({
   task,
   isDragging = false,
   onEdit,
   onDelete,
   onStatusChange,
+  onToggleInnovation,
   onDragStart,
   onDragEnd,
 }: TaskCardProps) {
   const priority = priorityMeta[task.priority];
   const shortId = `TSK-${task.id.slice(0, 6).toUpperCase()}`;
   const relativeDate = formatRelativeDate(task.createdAt);
+  const dueMeta = getDueMeta(task.dueDate, task.status);
 
   return (
     <Card
@@ -89,12 +120,16 @@ export function TaskCard({
       }}
       onDragEnd={() => onDragEnd?.()}
       className={`group shrink-0 cursor-grab gap-3 rounded-lg border-border/70 bg-card py-3 shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-[border-color,box-shadow,opacity] duration-150 hover:border-foreground/20 hover:shadow-[0_2px_6px_rgba(0,0,0,0.06)] active:cursor-grabbing dark:shadow-none dark:hover:shadow-none ${
-        task.priority === "high" ? "border-l-2 border-l-rose-500" : ""
+        task.isInnovation
+          ? "border-l-2 border-l-primary"
+          : task.priority === "high"
+            ? "border-l-2 border-l-rose-500"
+            : ""
       } ${isDragging ? "opacity-50" : ""}`}
     >
       <CardHeader className="gap-2 px-4 pb-0">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground tabular-nums">
+          <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-muted-foreground tabular-nums">
             <span>{shortId}</span>
             {relativeDate && (
               <>
@@ -104,7 +139,38 @@ export function TaskCard({
             )}
           </div>
 
-          <div className="flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+          <div
+            className={`flex items-center gap-1 transition-opacity ${
+              task.isInnovation
+                ? "opacity-100"
+                : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+            }`}
+          >
+            {onToggleInnovation && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={`h-7 w-7 ${
+                  task.isInnovation
+                    ? "text-primary hover:text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                onClick={() => onToggleInnovation(task)}
+                aria-label={
+                  task.isInnovation
+                    ? "Hapus tanda inovasi"
+                    : "Tandai kartu inovasi"
+                }
+                title={
+                  task.isInnovation
+                    ? "Kartu Inovasi Utama"
+                    : "Tandai sebagai Inovasi"
+                }
+              >
+                <Pin className="h-4 w-4" strokeWidth={1.5} />
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -128,16 +194,48 @@ export function TaskCard({
           </div>
         </div>
 
-        <CardTitle className="text-sm font-medium leading-snug text-foreground">
-          {task.title}
-        </CardTitle>
+        <div className="space-y-1.5">
+          {task.isInnovation && (
+            <Badge
+              variant="outline"
+              className="h-5 rounded border-primary/30 bg-primary/10 px-1.5 text-xs font-medium text-primary"
+            >
+              Inovasi
+            </Badge>
+          )}
+          <CardTitle className="text-sm font-medium leading-snug text-foreground">
+            {task.title}
+          </CardTitle>
+        </div>
       </CardHeader>
 
-      {task.description && (
-        <CardContent className="px-4 py-0">
-          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-            {task.description}
-          </p>
+      {(task.description || task.assignee || dueMeta) && (
+        <CardContent className="space-y-2 px-4 py-0">
+          {task.description && (
+            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              {task.description}
+            </p>
+          )}
+          {(task.assignee || dueMeta) && (
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              {task.assignee && (
+                <span className="inline-flex items-center gap-1.5">
+                  <User className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span className="max-w-28 truncate">{task.assignee}</span>
+                </span>
+              )}
+              {dueMeta && (
+                <span
+                  className={`inline-flex items-center gap-1.5 tabular-nums ${
+                    dueMeta.isUrgent ? "font-medium text-destructive" : ""
+                  }`}
+                >
+                  <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>{dueMeta.label}</span>
+                </span>
+              )}
+            </div>
+          )}
         </CardContent>
       )}
 
@@ -158,6 +256,9 @@ export function TaskCard({
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
+            <SelectItem value="backlog" className="text-xs">
+              Backlog
+            </SelectItem>
             <SelectItem value="todo" className="text-xs">
               To Do
             </SelectItem>
