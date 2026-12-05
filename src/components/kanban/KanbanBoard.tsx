@@ -3,10 +3,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
   Circle,
   CircleDot,
   Copy,
   Crosshair,
+  Download,
+  FileSpreadsheet,
+  FileText,
   Layers,
   Plus,
   Search,
@@ -14,6 +18,10 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useShallow } from "zustand/react/shallow";
+import {
+  exportTasksToExcel,
+  exportTasksToPdf,
+} from "@/app/lib/exportTasks";
 import { MOTION_EASE } from "@/components/motion/MotionProvider";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -93,6 +101,12 @@ export function KanbanBoard() {
   );
   const [focusOnly, setFocusOnly] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportingType, setExportingType] = useState<"pdf" | "excel" | null>(
+    null,
+  );
+
+  const exportMenuRef = useRef<HTMLDivElement>(null);
 
   const [alertMsg, setAlertMsg] = useState<boolean>(false);
   const [alertType, setAlertType] = useState<AlertType>("none");
@@ -109,6 +123,20 @@ export function KanbanBoard() {
   useEffect(() => {
     fetchTasks();
   }, [fetchTasks]);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        exportMenuRef.current &&
+        !exportMenuRef.current.contains(event.target as Node)
+      ) {
+        setExportMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", handlePointerDown);
+    return () => window.removeEventListener("mousedown", handlePointerDown);
+  }, [exportMenuOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -260,9 +288,30 @@ export function KanbanBoard() {
     try {
       await navigator.clipboard.writeText(lines.join("\n").trim());
       setCopiedSummary(true);
+      setExportMenuOpen(false);
       setTimeout(() => setCopiedSummary(false), 2000);
     } catch {
       // Ignore clipboard permission errors.
+    }
+  };
+
+  const handleExportPdf = async () => {
+    setExportingType("pdf");
+    try {
+      await exportTasksToPdf(tasks);
+      setExportMenuOpen(false);
+    } finally {
+      setExportingType(null);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    setExportingType("excel");
+    try {
+      await exportTasksToExcel(tasks);
+      setExportMenuOpen(false);
+    } finally {
+      setExportingType(null);
     }
   };
 
@@ -367,23 +416,81 @@ export function KanbanBoard() {
               <span className="hidden sm:inline">Fokus Hari Ini</span>
             </Button>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5 px-2.5 text-xs shadow-none"
-              onClick={() => void handleCopySummary()}
-              title="Salin ringkasan progres untuk laporan standup"
-            >
-              {copiedSummary ? (
-                <Check className="h-3.5 w-3.5 text-emerald-500" strokeWidth={1.5} />
-              ) : (
-                <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
-              )}
-              <span className="hidden md:inline">
-                {copiedSummary ? "Tersalin" : "Ringkasan"}
-              </span>
-            </Button>
+            <div ref={exportMenuRef} className="relative">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 px-2.5 text-xs shadow-none"
+                onClick={() => setExportMenuOpen((prev) => !prev)}
+                aria-expanded={exportMenuOpen}
+                aria-haspopup="menu"
+              >
+                {copiedSummary ? (
+                  <Check
+                    className="h-3.5 w-3.5 text-emerald-500"
+                    strokeWidth={1.5}
+                  />
+                ) : (
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                )}
+                <span className="hidden md:inline">
+                  {copiedSummary ? "Tersalin" : "Ekspor"}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
+              </Button>
+
+              <AnimatePresence>
+                {exportMenuOpen && (
+                  <motion.div
+                    role="menu"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{ duration: 0.16, ease: MOTION_EASE }}
+                    className="absolute right-0 z-30 mt-2 w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleCopySummary()}
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted"
+                    >
+                      <Copy className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
+                      <span>Salin Ringkasan</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={exportingType !== null || tasks.length === 0}
+                      onClick={() => void handleExportPdf()}
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted disabled:opacity-50"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
+                      <span>
+                        {exportingType === "pdf"
+                          ? "Membuat PDF..."
+                          : "Unduh PDF (.pdf)"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={exportingType !== null || tasks.length === 0}
+                      onClick={() => void handleExportExcel()}
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted disabled:opacity-50"
+                    >
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
+                      <span>
+                        {exportingType === "excel"
+                          ? "Membuat Excel..."
+                          : "Unduh Excel (.xlsx)"}
+                      </span>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
             <motion.div whileTap={{ scale: 0.98 }} className="inline-flex">
               <Button

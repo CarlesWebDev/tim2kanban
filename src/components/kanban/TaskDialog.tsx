@@ -293,7 +293,7 @@ export function TaskDialog({
                         Kartu Inovasi Utama
                       </p>
                       <p className="text-muted-foreground">
-                        Tandai kartu ini sebagai highlight saat demo & pitching
+                       Sorot kartu ini sebagai tugas inovasi utama
                       </p>
                     </div>
                     <input
