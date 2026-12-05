@@ -9,8 +9,6 @@ import {
   Copy,
   Crosshair,
   Download,
-  FileSpreadsheet,
-  FileText,
   Layers,
   Plus,
   Search,
@@ -44,6 +42,66 @@ import { TaskCard } from "./TaskCard";
 import { TaskDialog } from "./TaskDialog";
 import { DeleteTaskDialog } from "./DeleteTaskDialog";
 import { AlertDemo, AlertType } from "./Alert";
+
+function PdfIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <text
+        x="12"
+        y="17.5"
+        textAnchor="middle"
+        fill="currentColor"
+        stroke="none"
+        fontSize="6.5"
+        fontWeight="700"
+        fontFamily="system-ui, sans-serif"
+      >
+        PDF
+      </text>
+    </svg>
+  );
+}
+
+function ExcelIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <text
+        x="12"
+        y="17.5"
+        textAnchor="middle"
+        fill="currentColor"
+        stroke="none"
+        fontSize="6"
+        fontWeight="700"
+        fontFamily="system-ui, sans-serif"
+      >
+        XLS
+      </text>
+    </svg>
+  );
+}
 
 const WIP_LIMIT = 3;
 
@@ -466,7 +524,7 @@ export function KanbanBoard() {
                       onClick={() => void handleExportPdf()}
                       className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted disabled:opacity-50"
                     >
-                      <FileText className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
+                      <PdfIcon className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                       <span>
                         {exportingType === "pdf"
                           ? "Membuat PDF..."
@@ -480,7 +538,7 @@ export function KanbanBoard() {
                       onClick={() => void handleExportExcel()}
                       className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted disabled:opacity-50"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
+                      <ExcelIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       <span>
                         {exportingType === "excel"
                           ? "Membuat Excel..."
