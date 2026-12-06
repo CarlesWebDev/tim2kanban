@@ -74,7 +74,7 @@ export const tourStepsMeta: TourStepMeta[] = [
     title: "4. Fokus Hari Ini",
     description:
       "Filter 1-klik untuk menyembunyikan tugas santai atau yang sudah selesai.",
-    tip: "Hanya menampilkan tugas Prioritas Tinggi, Kartu Inovasi, atau tenggat hari ini/terlambat.",
+    tip: "Hanya menampilkan tugas Prioritas Tinggi, Urgent, atau tenggat hari ini/terlambat.",
   },
   {
     target: "export-menu",
@@ -88,7 +88,7 @@ export const tourStepsMeta: TourStepMeta[] = [
     title: "6. Tambah Task Baru",
     description:
       "Klik di sini atau tekan N di keyboard untuk membuat kartu baru.",
-    tip: "Lengkapi Penanggung Jawab, Tenggat (tanggal & jam), dan opsi Kartu Inovasi Utama.",
+    tip: "Lengkapi Penanggung Jawab, Tenggat (tanggal & jam), dan opsi Tandai Urgent.",
   },
   {
     target: "col-backlog",

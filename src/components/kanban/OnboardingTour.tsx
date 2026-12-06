@@ -201,9 +201,6 @@ export function OnboardingTour({
                 <CheckSquare className="h-5 w-5 text-primary" strokeWidth={1.5} />
               </div>
               <div>
-                <span className="font-mono text-xs font-medium text-primary">
-                  Sambutan
-                </span>
                 <h2 className="text-base font-medium tracking-tight text-foreground">
                   Selamat datang{userName ? `, ${userName}` : ""}
                 </h2>

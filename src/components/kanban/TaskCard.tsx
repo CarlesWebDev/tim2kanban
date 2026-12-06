@@ -163,13 +163,11 @@ export function TaskCard({
                 onClick={() => onToggleInnovation(task)}
                 aria-label={
                   task.isInnovation
-                    ? "Hapus tanda inovasi"
-                    : "Tandai kartu inovasi"
+                    ? "Hapus tanda Urgent"
+                    : "Tandai sebagai Urgent"
                 }
                 title={
-                  task.isInnovation
-                    ? "Kartu Inovasi Utama"
-                    : "Tandai sebagai Inovasi"
+                  task.isInnovation ? "Tugas Urgent" : "Tandai sebagai Urgent"
                 }
               >
                 <Pin className="h-4 w-4" strokeWidth={1.5} />
@@ -204,7 +202,7 @@ export function TaskCard({
               variant="outline"
               className="h-5 rounded border-primary/30 bg-primary/10 px-1.5 text-xs font-medium text-primary"
             >
-              Inovasi
+              Urgent
             </Badge>
           )}
           <CardTitle className="text-sm font-medium leading-snug text-foreground">

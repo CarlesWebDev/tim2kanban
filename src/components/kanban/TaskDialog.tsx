@@ -279,10 +279,10 @@ export function TaskDialog({
                   <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 text-xs transition-colors hover:bg-muted/50">
                     <div>
                       <p className="font-medium text-foreground">
-                        Kartu Inovasi Utama
+                        Tandai Urgent
                       </p>
                       <p className="text-muted-foreground">
-                       Sorot kartu ini sebagai tugas inovasi utama
+                        Sorot kartu ini agar selalu tampil di Fokus Hari Ini
                       </p>
                     </div>
                     <input

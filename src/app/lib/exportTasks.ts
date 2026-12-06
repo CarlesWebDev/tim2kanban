@@ -66,7 +66,7 @@ export async function exportTasksToPdf(tasks: Task[]) {
         "Prioritas",
         "Penanggung Jawab",
         "Tenggat",
-        "Inovasi",
+        "Urgent",
       ],
     ],
     body: tasks.map((task) => [
@@ -120,7 +120,7 @@ export async function exportTasksToExcel(tasks: Task[]) {
     { header: "Prioritas", key: "priority", width: 14 },
     { header: "Penanggung Jawab", key: "assignee", width: 22 },
     { header: "Tenggat", key: "dueDate", width: 14 },
-    { header: "Inovasi", key: "innovation", width: 12 },
+    { header: "Urgent", key: "innovation", width: 12 },
     { header: "Dibuat", key: "createdAt", width: 16 },
   ];
 

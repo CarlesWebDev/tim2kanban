@@ -263,7 +263,7 @@ export function KanbanBoard() {
       } else {
         for (const item of items) {
           const tags: string[] = [];
-          if (item.isInnovation) tags.push("Inovasi");
+          if (item.isInnovation) tags.push("Urgent");
           if (item.assignee) tags.push(item.assignee);
           if (item.dueDate) tags.push(`Tenggat: ${item.dueDate}`);
           const suffix = tags.length > 0 ? ` [${tags.join(" · ")}]` : "";
@@ -526,7 +526,7 @@ export function KanbanBoard() {
                     )}
                   </span>{" "}
                   dari <span className="tabular-nums">{tasks.length}</span> tugas
-                  (Prioritas Tinggi, Inovasi, atau Tenggat hari ini/terlambat)
+                  (Prioritas Tinggi, Urgent, atau Tenggat hari ini/terlambat)
                 </span>
               </span>
             </div>
@@ -649,13 +649,13 @@ export function KanbanBoard() {
                         <p className="text-xs text-muted-foreground">
                           Belum ada tugas
                         </p>
-                        <button
+                        {/* <button
                           type="button"
                           onClick={() => handleOpenCreate(column.id)}
                           className="mt-2 text-xs font-medium text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
                         >
                           Tambah ke {column.title}
-                        </button>
+                        </button> */}
                       </motion.div>
                     ) : (
                       <div className="space-y-3">

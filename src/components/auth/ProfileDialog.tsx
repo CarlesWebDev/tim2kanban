@@ -108,14 +108,14 @@ export function ProfileDialog({
             <LogOut className="h-4 w-4" strokeWidth={1.5} />
             Keluar
           </Button>
-          <Button
+          {/* <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
           >
             Tutup
-          </Button>
+          </Button> */}
         </DialogFooter>
       </DialogContent>
     </Dialog>
