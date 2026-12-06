@@ -37,6 +37,14 @@ const priorityMeta: Record<TaskPriority, { label: string; dotClass: string }> =
     high: { label: "Tinggi", dotClass: "bg-rose-500" },
   };
 
+function formatTime(date: Date) {
+  return new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
 function formatRelativeDate(value?: Date | string) {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
@@ -56,41 +64,54 @@ function formatRelativeDate(value?: Date | string) {
   const diffDays = Math.round(
     (startOfToday.getTime() - startOfDate.getTime()) / 86_400_000,
   );
+  const timeStr = formatTime(date);
 
-  if (diffDays <= 0) return "Hari ini";
-  if (diffDays === 1) return "Kemarin";
-  if (diffDays < 7) return `${diffDays}h lalu`;
+  if (diffDays <= 0) return `Hari ini, ${timeStr}`;
+  if (diffDays === 1) return `Kemarin, ${timeStr}`;
+  if (diffDays < 7) return `${diffDays}h lalu, ${timeStr}`;
 
-  return new Intl.DateTimeFormat("id-ID", {
+  const dateStr = new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "short",
   }).format(date);
+  return `${dateStr}, ${timeStr}`;
 }
 
 function getDueMeta(dueDate: string | null | undefined, status: TaskStatus) {
   if (!dueDate) return null;
-  const parsed = new Date(`${dueDate}T00:00:00`);
+  const hasTime = dueDate.includes("T");
+  const parsed = new Date(hasTime ? dueDate : `${dueDate}T23:59:59`);
   if (Number.isNaN(parsed.getTime())) return null;
 
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffDays = Math.round((parsed.getTime() - today.getTime()) / 86_400_000);
+  const dueDay = new Date(
+    parsed.getFullYear(),
+    parsed.getMonth(),
+    parsed.getDate(),
+  );
+  const diffDays = Math.round((dueDay.getTime() - today.getTime()) / 86_400_000);
+  const timeSuffix = hasTime ? ` · ${formatTime(parsed)}` : "";
 
-  if (diffDays < 0 && status !== "done") {
-    return { label: "Terlambat", isUrgent: true };
+  if (
+    (hasTime ? parsed.getTime() < now.getTime() : diffDays < 0) &&
+    status !== "done"
+  ) {
+    return { label: `Terlambat${timeSuffix}`, isUrgent: true };
   }
   if (diffDays === 0) {
-    return { label: "Hari ini", isUrgent: status !== "done" };
+    return { label: `Hari ini${timeSuffix}`, isUrgent: status !== "done" };
   }
   if (diffDays === 1) {
-    return { label: "Besok", isUrgent: false };
+    return { label: `Besok${timeSuffix}`, isUrgent: false };
   }
 
+  const dateLabel = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+  }).format(parsed);
   return {
-    label: new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "short",
-    }).format(parsed),
+    label: `${dateLabel}${timeSuffix}`,
     isUrgent: false,
   };
 }
@@ -129,12 +150,12 @@ export function TaskCard({
     >
       <CardHeader className="gap-2 px-4 pb-0">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-muted-foreground tabular-nums">
-            <span>{shortId}</span>
+          <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground tabular-nums">
+            <span className="shrink-0">{shortId}</span>
             {relativeDate && (
               <>
                 <span className="text-border">·</span>
-                <span>{relativeDate}</span>
+                <span className="text-wrap text-break">{relativeDate}</span>
               </>
             )}
           </div>

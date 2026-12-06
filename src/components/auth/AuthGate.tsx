@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, User } from "lucide-react";
+import { Eye, EyeOff, HelpCircle, User } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { signIn, signOut, signUp, useSession } from "@/app/lib/auth-client";
 import {
@@ -14,6 +14,10 @@ import {
 import { AuthPreview } from "@/components/auth/AuthPreview";
 import { ProfileDialog } from "@/components/auth/ProfileDialog";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
+import {
+  getTourStorageKey,
+  OnboardingTour,
+} from "@/components/kanban/OnboardingTour";
 import { MOTION_EASE } from "@/components/motion/MotionProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -37,6 +41,25 @@ export function AuthGate() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState<boolean | null>(null);
+
+  const isTourOpen =
+    tourOpen !== null
+      ? tourOpen
+      : Boolean(
+          session &&
+            typeof window !== "undefined" &&
+            (() => {
+              try {
+                return (
+                  localStorage.getItem(getTourStorageKey(session.user.id)) !==
+                  "1"
+                );
+              } catch {
+                return false;
+              }
+            })(),
+        );
 
   const form = useForm<AuthFormValues>({
     resolver: zodResolver(mode === "register" ? registerSchema : loginSchema),
@@ -347,7 +370,7 @@ export function AuthGate() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.24, ease: MOTION_EASE }}
-          className="flex min-h-screen flex-col md:h-screen md:overflow-hidden"
+          className="flex min-h-screen flex-col xl:h-screen xl:overflow-hidden"
         >
           <header className="shrink-0 border-b border-border bg-background">
             <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
@@ -355,8 +378,25 @@ export function AuthGate() {
                 Next Kanban
               </span>
               <div className="flex items-center gap-1">
-                <ThemeToggle />
-                <motion.div whileTap={{ scale: 0.98 }} className="inline-flex">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                  onClick={() => setTourOpen(true)}
+                  aria-label="Panduan penggunaan"
+                  title="Cara pakai"
+                >
+                  <HelpCircle className="h-4 w-4" strokeWidth={1.5} />
+                </Button>
+                <div data-tour="theme-toggle" className="inline-flex">
+                  <ThemeToggle />
+                </div>
+                <motion.div
+                  data-tour="profile-btn"
+                  whileTap={{ scale: 0.98 }}
+                  className="inline-flex"
+                >
                   <Button
                     type="button"
                     variant="ghost"
@@ -384,6 +424,13 @@ export function AuthGate() {
             onOpenChange={setProfileOpen}
             user={session.user}
             onLogout={handleLogout}
+          />
+
+          <OnboardingTour
+            open={isTourOpen}
+            onOpenChange={(open) => setTourOpen(open)}
+            userName={session.user.name}
+            userId={session.user.id}
           />
         </motion.div>
       )}

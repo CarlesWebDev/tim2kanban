@@ -72,7 +72,11 @@ export function TaskDialog({
       status: initialTask?.status ?? defaultStatus,
       priority: initialTask?.priority ?? "medium",
       assignee: initialTask?.assignee ?? "",
-      dueDate: initialTask?.dueDate ?? "",
+      dueDate: initialTask?.dueDate
+        ? initialTask.dueDate.includes("T")
+          ? initialTask.dueDate
+          : `${initialTask.dueDate}T09:00`
+        : "",
       isInnovation: initialTask?.isInnovation ?? false,
     },
   });
@@ -266,11 +270,11 @@ export function TaskDialog({
                 render={({ field }) => (
                   <FormItem className="space-y-2">
                     <FormLabel className="text-xs font-medium text-foreground/80">
-                      Tenggat
+                      Tenggat (Tanggal &amp; Jam)
                     </FormLabel>
                     <FormControl>
                       <Input
-                        type="date"
+                        type="datetime-local"
                         className="h-9 text-xs"
                         value={field.value ?? ""}
                         onChange={field.onChange}

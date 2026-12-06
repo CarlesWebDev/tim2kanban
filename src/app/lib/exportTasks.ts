@@ -25,6 +25,11 @@ function getShortId(id: string) {
   return `TSK-${id.slice(0, 6).toUpperCase()}`;
 }
 
+function formatExportDueDate(dueDate?: string | null) {
+  if (!dueDate) return "-";
+  return dueDate.replace("T", " ");
+}
+
 export async function exportTasksToPdf(tasks: Task[]) {
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
     import("jspdf"),
@@ -70,7 +75,7 @@ export async function exportTasksToPdf(tasks: Task[]) {
       statusLabel[task.status],
       priorityLabel[task.priority],
       task.assignee || "-",
-      task.dueDate || "-",
+      formatExportDueDate(task.dueDate),
       task.isInnovation ? "Ya" : "-",
     ]),
     styles: {
@@ -135,7 +140,7 @@ export async function exportTasksToExcel(tasks: Task[]) {
       status: statusLabel[task.status],
       priority: priorityLabel[task.priority],
       assignee: task.assignee || "-",
-      dueDate: task.dueDate || "-",
+      dueDate: formatExportDueDate(task.dueDate),
       innovation: task.isInnovation ? "Ya" : "Tidak",
       createdAt: new Intl.DateTimeFormat("id-ID", {
         day: "2-digit",

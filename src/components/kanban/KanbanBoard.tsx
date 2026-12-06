@@ -114,7 +114,7 @@ const columnIcons: Record<TaskStatus, ReactNode> = {
 
 function isDueTodayOrOverdue(dueDate?: string | null) {
   if (!dueDate) return false;
-  const parsed = new Date(`${dueDate}T00:00:00`);
+  const parsed = new Date(dueDate.includes("T") ? dueDate : `${dueDate}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return false;
   const now = new Date();
   const endOfToday = new Date(
@@ -376,13 +376,13 @@ export function KanbanBoard() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 border-b border-border/60 bg-background">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-base font-medium tracking-tight text-foreground">
               Papan Tugas
             </h1>
             <span className="text-border">/</span>
-            <div className="flex items-center gap-2">
+            <div data-tour="progress-bar" className="flex items-center gap-2">
               <div
                 className="flex h-1.5 w-24 overflow-hidden rounded-full bg-muted"
                 aria-label={`${progress.done} dari ${progress.total} tugas selesai`}
@@ -407,7 +407,10 @@ export function KanbanBoard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:w-52 sm:flex-none">
+            <div
+              data-tour="search-box"
+              className="relative min-w-[160px] flex-1 sm:w-48 sm:flex-none"
+            >
               <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
               <Input
                 ref={searchInputRef}
@@ -438,7 +441,10 @@ export function KanbanBoard() {
                 setPriorityFilter(val as "all" | TaskPriority)
               }
             >
-              <SelectTrigger className="h-8 w-[140px] bg-muted/40 text-xs shadow-none">
+              <SelectTrigger
+                data-tour="priority-filter"
+                className="h-8 w-[140px] bg-muted/40 text-xs shadow-none"
+              >
                 <SelectValue placeholder="Prioritas" />
               </SelectTrigger>
               <SelectContent align="end">
@@ -459,6 +465,7 @@ export function KanbanBoard() {
 
             <Button
               type="button"
+              data-tour="focus-filter"
               variant={focusOnly ? "secondary" : "outline"}
               size="sm"
               className={`h-8 gap-1.5 px-2.5 text-xs shadow-none ${
@@ -474,7 +481,7 @@ export function KanbanBoard() {
               <span className="hidden sm:inline">Fokus Hari Ini</span>
             </Button>
 
-            <div ref={exportMenuRef} className="relative">
+            <div data-tour="export-menu" className="relative">
               <Button
                 type="button"
                 variant="outline"
@@ -550,7 +557,11 @@ export function KanbanBoard() {
               </AnimatePresence>
             </div>
 
-            <motion.div whileTap={{ scale: 0.98 }} className="inline-flex">
+            <motion.div
+              data-tour="new-task"
+              whileTap={{ scale: 0.98 }}
+              className="inline-flex"
+            >
               <Button
                 type="button"
                 size="sm"
@@ -568,7 +579,7 @@ export function KanbanBoard() {
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 md:min-h-0">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 xl:min-h-0">
         {focusOnly && (
           <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2 text-xs">
             <div className="flex items-center gap-2 text-foreground">
@@ -610,7 +621,7 @@ export function KanbanBoard() {
             Memuat tugas...
           </div>
         ) : (
-          <div className="grid flex-1 grid-cols-1 gap-4 md:min-h-0 md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-1">
+          <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:min-h-0 xl:grid-cols-4 xl:grid-rows-1">
             {columns.map((column, columnIndex) => {
               const columnTasks = tasksByStatus[column.id];
               const isDropTarget = dragOverColumn === column.id;
@@ -618,6 +629,7 @@ export function KanbanBoard() {
               return (
                 <motion.section
                   key={column.id}
+                  data-tour={`col-${column.id}`}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
@@ -651,14 +663,14 @@ export function KanbanBoard() {
                       void handleStatusChange(droppedId, column.id);
                     }
                   }}
-                  className={`flex flex-col rounded-xl border p-3 transition-colors duration-150 md:min-h-0 md:overflow-hidden ${
+                  className={`flex flex-col rounded-xl border p-3 transition-colors duration-150 xl:min-h-0 xl:overflow-hidden ${
                     isDropTarget
                       ? "border-primary/50 bg-muted/45"
                       : "border-border/60 bg-muted/25"
                   }`}
                 >
                   <div className="mb-3 flex shrink-0 items-center justify-between px-1">
-                    <div className="flex items-center gap-2">
+                    <div data-tour="progress-bar" className="flex items-center gap-2">
                       {columnIcons[column.id]}
                       <h2 className="text-xs font-medium text-foreground/90">
                         {column.title}
@@ -696,7 +708,7 @@ export function KanbanBoard() {
                     </Button>
                   </div>
 
-                  <div className="flex-1 md:min-h-0 md:overflow-y-auto md:pr-1">
+                  <div className="flex-1 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
                     {columnTasks.length === 0 ? (
                       <motion.div
                         initial={{ opacity: 0, y: 6 }}
