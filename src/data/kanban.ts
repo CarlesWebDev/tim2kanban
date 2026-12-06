@@ -40,6 +40,18 @@ export const alertCopy: Record<
     title: "Task dihapus",
     description: "Task sudah dihapus dari papan.",
   },
+  move: {
+    title: "Status diperbarui",
+    description: "Task dipindahkan ke kolom baru.",
+  },
+  archive: {
+    title: "Task diarsipkan",
+    description: "Task dipindahkan ke Riwayat.",
+  },
+  restore: {
+    title: "Task dipulihkan",
+    description: "Task dikembalikan ke papan utama.",
+  },
   failed: {
     title: "Gagal memperbarui papan",
     description: "Perubahan belum tersimpan. Coba lagi sebentar lagi.",
@@ -77,57 +89,64 @@ export const tourStepsMeta: TourStepMeta[] = [
     tip: "Hanya menampilkan tugas Prioritas Tinggi, Urgent, atau tenggat hari ini/terlambat.",
   },
   {
+    target: "history-btn",
+    title: "5. Riwayat & Arsip Tugas",
+    description:
+      "Lihat daftar tugas Done yang sudah diarsipkan agar papan utama tetap rapi.",
+    tip: "Klik ikon arsip di kartu Done atau header kolom Done untuk memindahkannya ke sini.",
+  },
+  {
     target: "export-menu",
-    title: "5. Ekspor & Ringkasan",
+    title: "6. Ekspor & Ringkasan",
     description:
       "Salin ringkasan progres ke clipboard, unduh laporan PDF, atau ekspor Excel (.xlsx).",
     tip: "Praktis untuk laporan standup tim maupun lampiran tugas.",
   },
   {
     target: "new-task",
-    title: "6. Tambah Task Baru",
+    title: "7. Tambah Task Baru",
     description:
       "Klik di sini atau tekan N di keyboard untuk membuat kartu baru.",
     tip: "Lengkapi Penanggung Jawab, Tenggat (tanggal & jam), dan opsi Tandai Urgent.",
   },
   {
     target: "col-backlog",
-    title: "7. Kolom Backlog",
+    title: "8. Kolom Backlog",
     description:
       "Tempat menampung semua ide fitur, catatan, dan rencana tugas yang belum dijadwalkan.",
     tip: "Pindahkan ke To Do saat tugas sudah siap dikerjakan pada periode ini.",
   },
   {
     target: "col-todo",
-    title: "8. Kolom To Do",
+    title: "9. Kolom To Do",
     description:
       "Daftar tugas prioritas yang sudah siap dikerjakan dalam waktu dekat.",
     tip: "Seret kartu ke In Progress saat kamu mulai mengerjakannya.",
   },
   {
     target: "col-in-progress",
-    title: "9. Kolom In Progress (WIP Limit)",
+    title: "10. Kolom In Progress (WIP Limit)",
     description:
       "Tugas yang sedang dikerjakan saat ini. Dibatasi maksimal 3 tugas (WIP Limit).",
     tip: "Jika muncul 3/3 (WIP penuh), selesaikan dulu tugas aktif sebelum menarik yang baru.",
   },
   {
     target: "col-done",
-    title: "10. Kolom Done",
+    title: "11. Kolom Done",
     description:
       "Semua tugas yang sudah selesai dikerjakan dan otomatis menambah persentase progres.",
     tip: "Kartu di kolom ini tidak lagi ditandai terlambat meski melewati tenggat.",
   },
   {
     target: "theme-toggle",
-    title: "11. Mode Terang & Gelap",
+    title: "12. Mode Terang & Gelap",
     description:
       "Ganti tampilan antara mode terang dan mode gelap sesuai kenyamanan matamu.",
     tip: "Preferensi tema tersimpan otomatis di browser.",
   },
   {
     target: "profile-btn",
-    title: "12. Profil Akun & Keluar",
+    title: "13. Profil Akun & Keluar",
     description:
       "Klik namamu untuk melihat info akun (nama, email, tanggal bergabung) atau keluar.",
     tip: "Gunakan ikon tanda tanya (?) di sebelahnya kapan saja untuk mengulang tur ini.",

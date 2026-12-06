@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, HelpCircle, User } from "lucide-react";
+import { Eye, EyeOff, HelpCircle, User, WifiOff } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { signIn, signOut, signUp, useSession } from "@/app/lib/auth-client";
+import { useOnlineStatus } from "@/app/lib/useOnlineStatus";
 import {
   loginSchema,
   registerSchema,
@@ -33,9 +34,78 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKanbanStore } from "@/store/useKanbanStore";
 
+type CachedUser = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt?: Date | string | null;
+};
+
+const LAST_USER_KEY = "next-kanban-last-user";
+
+let cachedUserRaw: string | null = null;
+let cachedUserParsed: CachedUser | null = null;
+
+function subscribeCachedUser(callback: () => void) {
+  window.addEventListener("last-user-change", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("last-user-change", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getCachedUserSnapshot(): CachedUser | null {
+  try {
+    const raw = localStorage.getItem(LAST_USER_KEY);
+    if (raw === cachedUserRaw) return cachedUserParsed;
+    cachedUserRaw = raw;
+    cachedUserParsed = raw ? (JSON.parse(raw) as CachedUser) : null;
+    return cachedUserParsed;
+  } catch {
+    return null;
+  }
+}
+
+function getCachedUserServerSnapshot(): CachedUser | null {
+  return null;
+}
+
 export function AuthGate() {
   const { data: session, isPending } = useSession();
+  const isOnline = useOnlineStatus();
   const clearTasks = useKanbanStore((state) => state.clearTasks);
+  const storedUser = useSyncExternalStore(
+    subscribeCachedUser,
+    getCachedUserSnapshot,
+    getCachedUserServerSnapshot,
+  );
+
+  useEffect(() => {
+    try {
+      if (session?.user) {
+        const next = JSON.stringify({
+          id: session.user.id,
+          name: session.user.name,
+          email: session.user.email,
+          createdAt: session.user.createdAt,
+        });
+        if (localStorage.getItem(LAST_USER_KEY) !== next) {
+          localStorage.setItem(LAST_USER_KEY, next);
+          window.dispatchEvent(new Event("last-user-change"));
+        }
+      } else if (isOnline && !isPending && session === null) {
+        if (localStorage.getItem(LAST_USER_KEY) !== null) {
+          localStorage.removeItem(LAST_USER_KEY);
+          window.dispatchEvent(new Event("last-user-change"));
+        }
+      }
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }, [session, isOnline, isPending]);
+
+  const activeUser = session?.user ?? (!isOnline ? storedUser : null);
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [showPassword, setShowPassword] = useState(false);
@@ -47,13 +117,12 @@ export function AuthGate() {
     tourOpen !== null
       ? tourOpen
       : Boolean(
-          session &&
+          activeUser &&
             typeof window !== "undefined" &&
             (() => {
               try {
                 return (
-                  localStorage.getItem(getTourStorageKey(session.user.id)) !==
-                  "1"
+                  localStorage.getItem(getTourStorageKey(activeUser.id)) !== "1"
                 );
               } catch {
                 return false;
@@ -111,6 +180,12 @@ export function AuthGate() {
 
   const handleLogout = async () => {
     setProfileOpen(false);
+    try {
+      localStorage.removeItem(LAST_USER_KEY);
+      window.dispatchEvent(new Event("last-user-change"));
+    } catch {
+      // Ignore storage errors.
+    }
     await signOut();
     clearTasks();
     resetForm("login");
@@ -118,7 +193,7 @@ export function AuthGate() {
 
   return (
     <AnimatePresence mode="wait" initial={false}>
-      {isPending ? (
+      {isPending && !activeUser ? (
         <motion.div
           key="pending"
           initial={{ opacity: 0 }}
@@ -134,7 +209,7 @@ export function AuthGate() {
             ))}
           </div>
         </motion.div>
-      ) : !session ? (
+      ) : !activeUser ? (
         <motion.div
           key="auth"
           initial={{ opacity: 0 }}
@@ -408,7 +483,7 @@ export function AuthGate() {
                       <User className="h-3.5 w-3.5" strokeWidth={1.5} />
                     </span>
                     <span className="max-w-36 truncate">
-                      {session.user.name}
+                      {activeUser.name}
                     </span>
                   </Button>
                 </motion.div>
@@ -416,20 +491,45 @@ export function AuthGate() {
             </div>
           </header>
 
-          <KanbanBoard key={session.user.id} />
+          <AnimatePresence>
+            {!isOnline && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: MOTION_EASE }}
+                className="shrink-0 border-b border-amber-500/30 bg-amber-500/10"
+              >
+                <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 text-xs text-amber-800 sm:px-6 dark:text-amber-300">
+                  <div className="flex items-center gap-2">
+                    <WifiOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                    <span>
+                      Koneksi internet terputus. Data terakhir tetap
+                      ditampilkan, perubahan belum dapat disimpan.
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded border border-amber-500/30 px-1.5 py-0.5 font-mono text-[11px]">
+                    Offline
+                  </span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <KanbanBoard key={activeUser.id} />
 
           <ProfileDialog
             open={profileOpen}
             onOpenChange={setProfileOpen}
-            user={session.user}
+            user={activeUser}
             onLogout={handleLogout}
           />
 
           <OnboardingTour
             open={isTourOpen}
             onOpenChange={(open) => setTourOpen(open)}
-            userName={session.user.name}
-            userId={session.user.id}
+            userName={activeUser.name}
+            userId={activeUser.id}
           />
         </motion.div>
       )}

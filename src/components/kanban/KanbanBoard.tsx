@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Archive,
   Check,
   ChevronDown,
   Copy,
   Crosshair,
   Download,
+  History,
   Plus,
   Search,
   X,
@@ -16,6 +18,7 @@ import {
   exportTasksToExcel,
   exportTasksToPdf,
 } from "@/app/lib/exportTasks";
+import { useOnlineStatus } from "@/app/lib/useOnlineStatus";
 import { WIP_LIMIT } from "@/data/kanban";
 import { MOTION_EASE } from "@/components/motion/MotionProvider";
 import { Badge } from "../../components/ui/badge";
@@ -37,6 +40,7 @@ import type {
 import { useKanbanStore } from "../../store/useKanbanStore";
 import { ColumnIcon } from "./ColumnIcon";
 import { ExcelIcon, PdfIcon } from "./ExportIcons";
+import { HistoryDialog } from "./HistoryDialog";
 import { TaskCard } from "./TaskCard";
 import { TaskDialog } from "./TaskDialog";
 import { DeleteTaskDialog } from "./DeleteTaskDialog";
@@ -68,6 +72,9 @@ export function KanbanBoard() {
     addTask,
     updateTask,
     moveTask,
+    archiveTask,
+    restoreTask,
+    archiveAllDone,
     deleteTask,
   } = useKanbanStore(
     useShallow((state) => ({
@@ -79,6 +86,9 @@ export function KanbanBoard() {
       addTask: state.addTask,
       updateTask: state.updateTask,
       moveTask: state.moveTask,
+      archiveTask: state.archiveTask,
+      restoreTask: state.restoreTask,
+      archiveAllDone: state.archiveAllDone,
       deleteTask: state.deleteTask,
     })),
   );
@@ -100,17 +110,29 @@ export function KanbanBoard() {
   const [alertType, setAlertType] = useState<AlertType>("none");
 
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
+  const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [defaultStatus, setDefaultStatus] = useState<TaskStatus>("todo");
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null);
 
+  const isOnline = useOnlineStatus();
+  const wasOfflineRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchTasks();
   }, [fetchTasks]);
+
+  useEffect(() => {
+    if (!isOnline) {
+      wasOfflineRef.current = true;
+    } else if (wasOfflineRef.current) {
+      wasOfflineRef.current = false;
+      void fetchTasks();
+    }
+  }, [isOnline, fetchTasks]);
 
   useEffect(() => {
     if (!exportMenuOpen) return;
@@ -161,20 +183,30 @@ export function KanbanBoard() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [dialogOpen, deletingTask]);
 
+  const activeTasks = useMemo(
+    () => tasks.filter((t) => !t.isArchived),
+    [tasks],
+  );
+
+  const archivedTasks = useMemo(
+    () => tasks.filter((t) => t.isArchived),
+    [tasks],
+  );
+
   const progress = useMemo(() => {
-    const total = tasks.length;
+    const total = activeTasks.length;
     if (total === 0) {
       return { total: 0, done: 0, inProgressPct: 0, donePct: 0 };
     }
-    const done = tasks.filter((t) => t.status === "done").length;
-    const inProgress = tasks.filter((t) => t.status === "in-progress").length;
+    const done = activeTasks.filter((t) => t.status === "done").length;
+    const inProgress = activeTasks.filter((t) => t.status === "in-progress").length;
     return {
       total,
       done,
       donePct: (done / total) * 100,
       inProgressPct: (inProgress / total) * 100,
     };
-  }, [tasks]);
+  }, [activeTasks]);
 
   const tasksByStatus = useMemo(() => {
     const keyword = searchQuery.toLowerCase().trim();
@@ -185,7 +217,7 @@ export function KanbanBoard() {
       done: [],
     };
 
-    for (const task of tasks) {
+    for (const task of activeTasks) {
       const matchesPriority =
         priorityFilter === "all" || task.priority === priorityFilter;
       const matchesQuery =
@@ -206,7 +238,7 @@ export function KanbanBoard() {
     }
 
     return grouped;
-  }, [tasks, priorityFilter, searchQuery, focusOnly]);
+  }, [activeTasks, priorityFilter, searchQuery, focusOnly]);
 
   const handleOpenCreate = (status: TaskStatus = "todo") => {
     setEditingTask(null);
@@ -243,6 +275,26 @@ export function KanbanBoard() {
 
   const handleStatusChange = async (id: string, status: TaskStatus) => {
     await moveTask(id, status);
+    setAlertType("move");
+    setAlertMsg(true);
+  };
+
+  const handleArchiveTask = async (id: string) => {
+    await archiveTask(id);
+    setAlertType("archive");
+    setAlertMsg(true);
+  };
+
+  const handleArchiveAllDone = async () => {
+    await archiveAllDone();
+    setAlertType("archive");
+    setAlertMsg(true);
+  };
+
+  const handleRestoreTask = async (id: string) => {
+    await restoreTask(id);
+    setAlertType("restore");
+    setAlertMsg(true);
   };
 
   const handleToggleInnovation = async (task: Task) => {
@@ -256,7 +308,7 @@ export function KanbanBoard() {
     ];
 
     for (const col of columns) {
-      const items = tasks.filter((t) => t.status === col.id);
+      const items = activeTasks.filter((t) => t.status === col.id);
       lines.push(`## ${col.title} (${items.length})`);
       if (items.length === 0) {
         lines.push("- (Kosong)");
@@ -286,7 +338,7 @@ export function KanbanBoard() {
   const handleExportPdf = async () => {
     setExportingType("pdf");
     try {
-      await exportTasksToPdf(tasks);
+      await exportTasksToPdf(activeTasks);
       setExportMenuOpen(false);
     } finally {
       setExportingType(null);
@@ -296,7 +348,7 @@ export function KanbanBoard() {
   const handleExportExcel = async () => {
     setExportingType("excel");
     try {
-      await exportTasksToExcel(tasks);
+      await exportTasksToExcel(activeTasks);
       setExportMenuOpen(false);
     } finally {
       setExportingType(null);
@@ -409,6 +461,25 @@ export function KanbanBoard() {
             >
               <Crosshair className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span className="hidden sm:inline">Fokus Hari Ini</span>
+            </Button>
+
+            <Button
+              type="button"
+              data-tour="history-btn"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 px-2.5 text-xs shadow-none"
+              onClick={() => setHistoryOpen(true)}
+              aria-label="Riwayat tugas"
+              title="Riwayat tugas yang diarsipkan"
+            >
+              <History className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span className="hidden md:inline">Riwayat</span>
+              {archivedTasks.length > 0 && (
+                <span className="rounded bg-muted px-1 font-mono text-xs text-muted-foreground tabular-nums">
+                  {archivedTasks.length}
+                </span>
+              )}
             </Button>
 
             <div data-tour="export-menu" className="relative">
@@ -525,7 +596,9 @@ export function KanbanBoard() {
                       0,
                     )}
                   </span>{" "}
-                  dari <span className="tabular-nums">{tasks.length}</span> tugas
+                  dari{" "}
+                  <span className="tabular-nums">{activeTasks.length}</span>{" "}
+                  tugas
                   (Prioritas Tinggi, Urgent, atau Tenggat hari ini/terlambat)
                 </span>
               </span>
@@ -626,16 +699,31 @@ export function KanbanBoard() {
                         )}
                     </div>
 
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                      onClick={() => handleOpenCreate(column.id)}
-                      aria-label={`Tambah task ke ${column.title}`}
-                    >
-                      <Plus className="h-4 w-4" strokeWidth={1.5} />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      {column.id === "done" && columnTasks.length > 0 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                          onClick={() => void handleArchiveAllDone()}
+                          aria-label="Arsipkan semua tugas Done"
+                          title="Arsipkan semua ke Riwayat"
+                        >
+                          <Archive className="h-4 w-4" strokeWidth={1.5} />
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                        onClick={() => handleOpenCreate(column.id)}
+                        aria-label={`Tambah task ke ${column.title}`}
+                      >
+                        <Plus className="h-4 w-4" strokeWidth={1.5} />
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="flex-1 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
@@ -679,6 +767,7 @@ export function KanbanBoard() {
                                 onDelete={handleRequestDelete}
                                 onStatusChange={handleStatusChange}
                                 onToggleInnovation={handleToggleInnovation}
+                                onArchive={handleArchiveTask}
                                 onDragStart={setDraggingTaskId}
                                 onDragEnd={() => {
                                   setDraggingTaskId(null);
@@ -723,6 +812,14 @@ export function KanbanBoard() {
         onConfirm={handleConfirmDelete}
         onOpenAlert={setAlertMsg}
         onEditAlertType={setAlertType}
+      />
+
+      <HistoryDialog
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        archivedTasks={archivedTasks}
+        onRestore={handleRestoreTask}
+        onDelete={handleRequestDelete}
       />
 
       <AlertDemo

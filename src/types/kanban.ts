@@ -1,6 +1,14 @@
 export type TaskStatus = "backlog" | "todo" | "in-progress" | "done";
 export type TaskPriority = "low" | "medium" | "high";
-export type AlertType = "none" | "add" | "update" | "delete" | "failed";
+export type AlertType =
+  | "none"
+  | "add"
+  | "update"
+  | "delete"
+  | "move"
+  | "archive"
+  | "restore"
+  | "failed";
 
 export interface Task {
   id: string;
@@ -11,6 +19,7 @@ export interface Task {
   assignee: string;
   dueDate?: string | null;
   isInnovation: boolean;
+  isArchived: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +52,7 @@ export interface TaskCardProps {
   onDelete: (id: string) => void;
   onStatusChange: (id: string, status: TaskStatus) => void;
   onToggleInnovation?: (task: Task) => void;
+  onArchive?: (id: string) => void;
   onDragStart?: (id: string) => void;
   onDragEnd?: () => void;
 }
@@ -115,4 +125,12 @@ export interface PreviewColumn {
   id: "todo" | "in-progress" | "done";
   title: string;
   tasks: PreviewTask[];
+}
+
+export interface HistoryDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  archivedTasks: Task[];
+  onRestore: (id: string) => Promise<void>;
+  onDelete: (id: string) => void;
 }

@@ -23,6 +23,7 @@ interface UpdateTaskInput {
   assignee?: string;
   dueDate?: string | null;
   isInnovation?: boolean;
+  isArchived?: boolean;
 }
 
 interface KanbanStore {
@@ -34,6 +35,9 @@ interface KanbanStore {
   addTask: (input: CreateTaskInput) => Promise<TaskSubmitResult>;
   updateTask: (input: UpdateTaskInput) => Promise<TaskSubmitResult>;
   moveTask: (id: string, status: TaskStatus) => Promise<void>;
+  archiveTask: (id: string) => Promise<void>;
+  restoreTask: (id: string) => Promise<void>;
+  archiveAllDone: () => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
   clearTasks: () => void;
 }
@@ -77,13 +81,40 @@ const parseErrorResponse = async (
   };
 };
 
+const TASKS_CACHE_KEY = "next-kanban-tasks-cache";
+
+const saveTasksCache = (items: Task[]) => {
+  try {
+    localStorage.setItem(TASKS_CACHE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage errors.
+  }
+};
+
+const loadTasksCache = (): Task[] => {
+  try {
+    const raw = localStorage.getItem(TASKS_CACHE_KEY);
+    if (!raw) return [];
+    return (JSON.parse(raw) as TaskApiPayload[]).map(normalizeTask);
+  } catch {
+    return [];
+  }
+};
+
 export const useKanbanStore = create<KanbanStore>((set, get) => ({
   tasks: [],
   columns,
   isLoading: false,
   error: null,
 
-  clearTasks: () => set({ tasks: [], error: null, isLoading: false }),
+  clearTasks: () => {
+    try {
+      localStorage.removeItem(TASKS_CACHE_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+    set({ tasks: [], error: null, isLoading: false });
+  },
 
   fetchTasks: async () => {
     set({ isLoading: true, error: null });
@@ -98,8 +129,15 @@ export const useKanbanStore = create<KanbanStore>((set, get) => ({
       }
       if (!res.ok) throw new Error("Gagal mengambil data tasks");
       const data = await res.json();
-      set({ tasks: data.map(normalizeTask), isLoading: false });
+      const normalized = data.map(normalizeTask);
+      saveTasksCache(normalized);
+      set({ tasks: normalized, isLoading: false });
     } catch (err) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        const cached = loadTasksCache();
+        set({ tasks: cached, isLoading: false, error: null });
+        return;
+      }
       set({
         error: err instanceof Error ? err.message : "Terjadi kesalahan",
         isLoading: false,
@@ -150,6 +188,41 @@ export const useKanbanStore = create<KanbanStore>((set, get) => ({
     if (!result.ok) {
       set({ error: result.error ?? "Gagal memindahkan task" });
     }
+  },
+
+  archiveTask: async (id) => {
+    const result = await get().updateTask({ id, isArchived: true });
+    if (!result.ok) {
+      set({ error: result.error ?? "Gagal mengarsipkan task" });
+    }
+  },
+
+  restoreTask: async (id) => {
+    const result = await get().updateTask({ id, isArchived: false });
+    if (!result.ok) {
+      set({ error: result.error ?? "Gagal memulihkan task" });
+    }
+  },
+
+  archiveAllDone: async () => {
+    set({ error: null });
+    const res = await client.api.tasks["archive-done"].$post();
+    if (!res.ok) {
+      const errResult = await parseErrorResponse(
+        res,
+        "Gagal mengarsipkan task selesai",
+      );
+      set({ error: errResult.error ?? "Gagal mengarsipkan task selesai" });
+      return;
+    }
+    const now = new Date();
+    set({
+      tasks: get().tasks.map((t) =>
+        t.status === "done" && !t.isArchived
+          ? { ...t, isArchived: true, updatedAt: now }
+          : t,
+      ),
+    });
   },
 
   deleteTask: async (id) => {

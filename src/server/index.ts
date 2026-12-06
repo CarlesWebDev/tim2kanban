@@ -113,6 +113,24 @@ const routes = app
     }
 
     return c.json({ success: true, task: deleted }, 200);
+  })
+  .post("/tasks/archive-done", async (c) => {
+    const user = await getUser(c.req.raw.headers);
+    if (!user) return c.json({ error: "Unauthorized" }, 401);
+
+    const archived = await db
+      .update(tasks)
+      .set({ isArchived: true, updatedAt: new Date() })
+      .where(
+        and(
+          eq(tasks.userId, user.id),
+          eq(tasks.status, "done"),
+          eq(tasks.isArchived, false),
+        ),
+      )
+      .returning();
+
+    return c.json({ count: archived.length }, 200);
   });
 
 export { routes };

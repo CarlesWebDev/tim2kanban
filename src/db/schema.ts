@@ -25,6 +25,7 @@ export const tasks = pgTable("tasks", {
   assignee: text("assignee").notNull().default(""),
   dueDate: text("due_date"),
   isInnovation: boolean("is_innovation").notNull().default(false),
+  isArchived: boolean("is_archived").notNull().default(false),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),

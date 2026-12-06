@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Pencil, Pin, Trash2, User } from "lucide-react";
+import { Archive, Calendar, Pencil, Pin, Trash2, User } from "lucide-react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import {
@@ -106,6 +106,7 @@ export function TaskCard({
   onDelete,
   onStatusChange,
   onToggleInnovation,
+  onArchive,
   onDragStart,
   onDragEnd,
 }: TaskCardProps) {
@@ -171,6 +172,19 @@ export function TaskCard({
                 }
               >
                 <Pin className="h-4 w-4" strokeWidth={1.5} />
+              </Button>
+            )}
+            {task.status === "done" && onArchive && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={() => onArchive(task.id)}
+                aria-label="Arsipkan ke riwayat"
+                title="Arsipkan ke riwayat"
+              >
+                <Archive className="h-4 w-4" strokeWidth={1.5} />
               </Button>
             )}
             <Button

@@ -30,6 +30,10 @@ export const taskSchema = z.object({
   isInnovation: z.boolean(),
 });
 
-export const updateTaskSchema = taskSchema.partial();
+export const updateTaskSchema = taskSchema
+  .extend({
+    isArchived: z.boolean(),
+  })
+  .partial();
 
 export type TaskFormValues = z.infer<typeof taskSchema>;
