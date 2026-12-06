@@ -11,16 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface ProfileDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  user: {
-    name: string;
-    email: string;
-    createdAt?: Date | string | null;
-  };
-  onLogout: () => Promise<void>;
-}
+import type { ProfileDialogProps } from "@/types/kanban";
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -58,7 +49,7 @@ export function ProfileDialog({
             Profil Akun
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Informasi akun yang sedang aktif di papan ini.
+            Detail akun yang sedang masuk.
           </DialogDescription>
         </DialogHeader>
 

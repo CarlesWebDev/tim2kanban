@@ -178,8 +178,7 @@ export function AuthGate() {
                 transition={{ duration: 0.4, delay: 0.08, ease: MOTION_EASE }}
                 className="text-sm text-muted-foreground"
               >
-                Catat, prioritaskan, dan pantau progres tugas harian dalam satu
-                papan yang tenang.
+                Catat, prioritaskan, dan pantau progres tugas harianmu.
               </motion.p>
             </div>
 
@@ -353,7 +352,7 @@ export function AuthGate() {
             transition={{ duration: 0.4, delay: 0.3, ease: MOTION_EASE }}
             className="text-xs text-muted-foreground"
           >
-            Papan tugas pribadi · Data tersimpan aman per akun
+            Papan tugas pribadi, terpisah per akun.
           </motion.p>
         </div>
 

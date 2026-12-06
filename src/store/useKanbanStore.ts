@@ -2,8 +2,7 @@ import { create } from "zustand";
 import { columns } from "@/data/kanban";
 import { hc } from "hono/client";
 import type { AppType } from "@/server";
-import { Column, Task, TaskPriority, TaskStatus } from "@/types/kanban";
-import type { TaskSubmitResult } from "@/components/kanban/TaskDialog";
+import { Column, Task, TaskPriority, TaskStatus, TaskSubmitResult } from "@/types/kanban";
 
 interface CreateTaskInput {
   title: string;

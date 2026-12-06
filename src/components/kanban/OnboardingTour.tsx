@@ -17,8 +17,10 @@ import {
   User,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { tourStepsMeta } from "@/data/kanban";
 import { MOTION_EASE } from "@/components/motion/MotionProvider";
 import { Button } from "@/components/ui/button";
+import type { OnboardingTourProps, TargetRect } from "@/types/kanban";
 
 export const TOUR_STORAGE_KEY = "next-kanban-tour-seen";
 
@@ -26,126 +28,20 @@ export function getTourStorageKey(userId?: string) {
   return userId ? `${TOUR_STORAGE_KEY}:${userId}` : TOUR_STORAGE_KEY;
 }
 
-interface TourStep {
-  target: string;
-  title: string;
-  description: string;
-  tip: string;
-  icon: ReactNode;
-}
-
-const tourSteps: TourStep[] = [
-  {
-    target: "progress-bar",
-    title: "1. Progress Bar Tugas",
-    description:
-      "Menampilkan rasio tugas yang sudah selesai (hijau) dan yang sedang dikerjakan (terracotta).",
-    tip: "Angka diperbarui otomatis setiap kali kartu dipindahkan antar kolom.",
-    icon: <BarChart2 className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "search-box",
-    title: "2. Pencarian Cepat",
-    description:
-      "Cari kartu berdasarkan judul, deskripsi, atau nama penanggung jawab.",
-    tip: "Pintasan keyboard: tekan / untuk langsung mengetik, dan Esc untuk mengosongkan.",
-    icon: <Search className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "priority-filter",
-    title: "3. Filter Prioritas",
-    description:
-      "Saring kartu berdasarkan tingkat urgensi: Tinggi, Sedang, atau Rendah.",
-    tip: "Kartu berprioritas Tinggi ditandai garis merah tipis di sisi kirinya.",
-    icon: <Filter className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "focus-filter",
-    title: "4. Fokus Hari Ini",
-    description:
-      "Filter 1-klik untuk menyembunyikan tugas santai atau yang sudah selesai.",
-    tip: "Hanya menampilkan tugas Prioritas Tinggi, Kartu Inovasi, atau tenggat hari ini/terlambat.",
-    icon: <Crosshair className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "export-menu",
-    title: "5. Ekspor & Ringkasan",
-    description:
-      "Salin ringkasan progres ke clipboard, unduh laporan PDF, atau ekspor Excel (.xlsx).",
-    tip: "Praktis untuk laporan standup tim maupun lampiran tugas.",
-    icon: <Download className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "new-task",
-    title: "6. Tambah Task Baru",
-    description:
-      "Klik di sini atau tekan N di keyboard untuk membuat kartu baru.",
-    tip: "Lengkapi Penanggung Jawab, Tenggat (tanggal & jam), dan opsi Kartu Inovasi Utama.",
-    icon: <Plus className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "col-backlog",
-    title: "7. Kolom Backlog",
-    description:
-      "Tempat menampung semua ide fitur, catatan, dan rencana tugas yang belum dijadwalkan.",
-    tip: "Pindahkan ke To Do saat tugas sudah siap dikerjakan pada periode ini.",
-    icon: <Layers className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "col-todo",
-    title: "8. Kolom To Do",
-    description:
-      "Daftar tugas prioritas yang sudah siap dikerjakan dalam waktu dekat.",
-    tip: "Seret kartu ke In Progress saat kamu mulai mengerjakannya.",
-    icon: <Circle className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "col-in-progress",
-    title: "9. Kolom In Progress (WIP Limit)",
-    description:
-      "Tugas yang sedang dikerjakan saat ini. Dibatasi maksimal 3 tugas (WIP Limit).",
-    tip: "Jika muncul 3/3 (WIP penuh), selesaikan dulu tugas aktif sebelum menarik yang baru.",
-    icon: <CircleDot className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "col-done",
-    title: "10. Kolom Done",
-    description:
-      "Semua tugas yang sudah selesai dikerjakan dan otomatis menambah persentase progres.",
-    tip: "Kartu di kolom ini tidak lagi ditandai terlambat meski melewati tenggat.",
-    icon: <CheckCircle2 className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "theme-toggle",
-    title: "11. Mode Terang & Gelap",
-    description:
-      "Ganti tampilan antara mode terang dan mode gelap sesuai kenyamanan matamu.",
-    tip: "Preferensi tema tersimpan otomatis di browser.",
-    icon: <Moon className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-  {
-    target: "profile-btn",
-    title: "12. Profil Akun & Keluar",
-    description:
-      "Klik namamu untuk melihat info akun (nama, email, tanggal bergabung) atau keluar.",
-    tip: "Gunakan ikon tanda tanya (?) di sebelahnya kapan saja untuk mengulang tur ini.",
-    icon: <User className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  },
-];
-
-interface TargetRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
-interface OnboardingTourProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  userName?: string;
-  userId?: string;
-}
+const tourIcons: Record<string, ReactNode> = {
+  "progress-bar": <BarChart2 className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "search-box": <Search className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "priority-filter": <Filter className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "focus-filter": <Crosshair className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "export-menu": <Download className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "new-task": <Plus className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "col-backlog": <Layers className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "col-todo": <Circle className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "col-in-progress": <CircleDot className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "col-done": <CheckCircle2 className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "theme-toggle": <Moon className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+  "profile-btn": <User className="h-4 w-4 text-primary" strokeWidth={1.5} />,
+};
 
 export function OnboardingTour({
   open,
@@ -157,8 +53,8 @@ export function OnboardingTour({
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
 
   const isWelcome = stepIndex === 0;
-  const currentStep = !isWelcome ? tourSteps[stepIndex - 1] : null;
-  const isLast = stepIndex === tourSteps.length;
+  const currentStep = !isWelcome ? tourStepsMeta[stepIndex - 1] : null;
+  const isLast = stepIndex === tourStepsMeta.length;
 
   const markSeenAndClose = useCallback(() => {
     try {
@@ -358,14 +254,14 @@ export function OnboardingTour({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-muted/40">
-                    {currentStep.icon}
+                    {tourIcons[currentStep.target]}
                   </span>
                   <h3 className="text-sm font-medium text-foreground">
                     {currentStep.title}
                   </h3>
                 </div>
                 <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                  {stepIndex}/{tourSteps.length}
+                  {stepIndex}/{tourStepsMeta.length}
                 </span>
               </div>
 

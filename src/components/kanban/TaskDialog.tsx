@@ -34,24 +34,9 @@ import {
   taskSchema,
   type TaskFormValues,
 } from "@/app/lib/validations/task";
-import type { CreateTaskPayload, Task, TaskStatus } from "@/types/kanban";
-import { AlertType } from "./Alert";
+import type { TaskDialogProps } from "@/types/kanban";
 
-export interface TaskSubmitResult {
-  ok: boolean;
-  error?: string;
-  fieldErrors?: Record<string, string>;
-}
-
-interface TaskDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  initialTask?: Task | null;
-  defaultStatus?: TaskStatus;
-  onSubmit: (payload: CreateTaskPayload) => Promise<TaskSubmitResult>;
-  onOpenAlert: (open: boolean) => void;
-  onEditAlertType: (alertType: AlertType) => void;
-}
+export type { TaskSubmitResult } from "@/types/kanban";
 
 export function TaskDialog({
   open,

@@ -17,25 +17,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../components/ui/select";
-import type { Task, TaskPriority, TaskStatus } from "../../types/kanban";
-
-interface TaskCardProps {
-  task: Task;
-  isDragging?: boolean;
-  onEdit: (task: Task) => void;
-  onDelete: (id: string) => void;
-  onStatusChange: (id: string, status: TaskStatus) => void;
-  onToggleInnovation?: (task: Task) => void;
-  onDragStart?: (id: string) => void;
-  onDragEnd?: () => void;
-}
-
-const priorityMeta: Record<TaskPriority, { label: string; dotClass: string }> =
-  {
-    low: { label: "Rendah", dotClass: "bg-emerald-500" },
-    medium: { label: "Sedang", dotClass: "bg-amber-500" },
-    high: { label: "Tinggi", dotClass: "bg-rose-500" },
-  };
+import { priorityMeta } from "@/data/kanban";
+import type { TaskCardProps, TaskStatus } from "../../types/kanban";
 
 function formatTime(date: Date) {
   return new Intl.DateTimeFormat("id-ID", {

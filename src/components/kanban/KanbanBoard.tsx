@@ -1,15 +1,11 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
-  CheckCircle2,
   ChevronDown,
-  Circle,
-  CircleDot,
   Copy,
   Crosshair,
   Download,
-  Layers,
   Plus,
   Search,
   X,
@@ -20,6 +16,7 @@ import {
   exportTasksToExcel,
   exportTasksToPdf,
 } from "@/app/lib/exportTasks";
+import { WIP_LIMIT } from "@/data/kanban";
 import { MOTION_EASE } from "@/components/motion/MotionProvider";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -38,79 +35,12 @@ import type {
   TaskStatus,
 } from "../../types/kanban";
 import { useKanbanStore } from "../../store/useKanbanStore";
+import { ColumnIcon } from "./ColumnIcon";
+import { ExcelIcon, PdfIcon } from "./ExportIcons";
 import { TaskCard } from "./TaskCard";
 import { TaskDialog } from "./TaskDialog";
 import { DeleteTaskDialog } from "./DeleteTaskDialog";
 import { AlertDemo, AlertType } from "./Alert";
-
-function PdfIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
-      <text
-        x="12"
-        y="17.5"
-        textAnchor="middle"
-        fill="currentColor"
-        stroke="none"
-        fontSize="6.5"
-        fontWeight="700"
-        fontFamily="system-ui, sans-serif"
-      >
-        PDF
-      </text>
-    </svg>
-  );
-}
-
-function ExcelIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
-      <text
-        x="12"
-        y="17.5"
-        textAnchor="middle"
-        fill="currentColor"
-        stroke="none"
-        fontSize="6"
-        fontWeight="700"
-        fontFamily="system-ui, sans-serif"
-      >
-        XLS
-      </text>
-    </svg>
-  );
-}
-
-const WIP_LIMIT = 3;
-
-const columnIcons: Record<TaskStatus, ReactNode> = {
-  backlog: <Layers className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
-  todo: <Circle className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
-  "in-progress": <CircleDot className="h-4 w-4 text-primary" strokeWidth={1.5} />,
-  done: <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />,
-};
 
 function isDueTodayOrOverdue(dueDate?: string | null) {
   if (!dueDate) return false;
@@ -671,7 +601,7 @@ export function KanbanBoard() {
                 >
                   <div className="mb-3 flex shrink-0 items-center justify-between px-1">
                     <div data-tour="progress-bar" className="flex items-center gap-2">
-                      {columnIcons[column.id]}
+                      <ColumnIcon status={column.id} />
                       <h2 className="text-xs font-medium text-foreground/90">
                         {column.title}
                       </h2>

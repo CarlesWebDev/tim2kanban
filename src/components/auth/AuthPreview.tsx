@@ -1,91 +1,9 @@
 "use client";
 
-import { CheckCircle2, Circle, CircleDot } from "lucide-react";
 import { motion } from "motion/react";
+import { ColumnIcon } from "@/components/kanban/ColumnIcon";
+import { previewColumns, priorityMeta } from "@/data/kanban";
 import { MOTION_EASE } from "@/components/motion/MotionProvider";
-
-interface PreviewTask {
-  id: string;
-  date: string;
-  title: string;
-  priority: "high" | "medium" | "low";
-}
-
-const previewColumns: {
-  id: "todo" | "in-progress" | "done";
-  title: string;
-  tasks: PreviewTask[];
-}[] = [
-  {
-    id: "todo",
-    title: "To Do",
-    tasks: [
-      {
-        id: "TSK-4F19A2",
-        date: "Hari ini",
-        title: "Rapikan validasi skema form tugas",
-        priority: "medium",
-      },
-      {
-        id: "TSK-7B20D4",
-        date: "Kemarin",
-        title: "Tambah ekspor ringkasan mingguan",
-        priority: "low",
-      },
-    ],
-  },
-  {
-    id: "in-progress",
-    title: "In Progress",
-    tasks: [
-      {
-        id: "TSK-8C31B0",
-        date: "Hari ini",
-        title: "Integrasi sinkronisasi status real-time",
-        priority: "high",
-      },
-    ],
-  },
-  {
-    id: "done",
-    title: "Done",
-    tasks: [
-      {
-        id: "TSK-1A94E6",
-        date: "2h lalu",
-        title: "Dukungan mode gelap dan token warna",
-        priority: "medium",
-      },
-      {
-        id: "TSK-3D08F1",
-        date: "3h lalu",
-        title: "Pintasan keyboard untuk pencarian cepat",
-        priority: "low",
-      },
-    ],
-  },
-];
-
-const priorityStyle: Record<
-  PreviewTask["priority"],
-  { label: string; dot: string }
-> = {
-  high: { label: "Tinggi", dot: "bg-rose-500" },
-  medium: { label: "Sedang", dot: "bg-amber-500" },
-  low: { label: "Rendah", dot: "bg-emerald-500" },
-};
-
-function ColumnIcon({ id }: { id: "todo" | "in-progress" | "done" }) {
-  if (id === "in-progress") {
-    return <CircleDot className="h-4 w-4 text-primary" strokeWidth={1.5} />;
-  }
-  if (id === "done") {
-    return (
-      <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
-    );
-  }
-  return <Circle className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />;
-}
 
 export function AuthPreview({ mode }: { mode: "login" | "register" }) {
   return (
@@ -153,7 +71,7 @@ export function AuthPreview({ mode }: { mode: "login" | "register" }) {
             >
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-1.5">
-                  <ColumnIcon id={column.id} />
+                  <ColumnIcon status={column.id} />
                   <span className="text-xs font-medium text-foreground/90">
                     {column.title}
                   </span>
@@ -165,7 +83,7 @@ export function AuthPreview({ mode }: { mode: "login" | "register" }) {
 
               <div className="space-y-2">
                 {column.tasks.map((task, cardIndex) => {
-                  const priority = priorityStyle[task.priority];
+                  const priority = priorityMeta[task.priority];
                   return (
                     <motion.div
                       key={task.id}
@@ -197,7 +115,7 @@ export function AuthPreview({ mode }: { mode: "login" | "register" }) {
                       </p>
                       <div className="mt-3 flex items-center gap-1.5 border-t border-border/50 pt-2">
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${priority.dot}`}
+                          className={`h-1.5 w-1.5 rounded-full ${priority.dotClass}`}
                         />
                         <span className="text-xs text-muted-foreground">
                           {priority.label}

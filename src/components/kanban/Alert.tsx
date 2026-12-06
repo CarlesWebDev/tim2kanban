@@ -9,37 +9,10 @@ import {
   AlertTitle,
 } from "../../components/ui/alert";
 
-export type AlertType = "none" | "add" | "update" | "delete" | "failed";
+import { alertCopy } from "@/data/kanban";
+import type { AlertProps, AlertType } from "@/types/kanban";
 
-interface AlertProps {
-  alertType: AlertType;
-  onEditAlertType: (open: AlertType) => void;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-const alertCopy: Record<
-  Exclude<AlertType, "none">,
-  { title: string; description: string; isError?: boolean }
-> = {
-  add: {
-    title: "Task ditambahkan",
-    description: "Task baru sudah masuk ke papan.",
-  },
-  update: {
-    title: "Task diperbarui",
-    description: "Perubahan task sudah disimpan.",
-  },
-  delete: {
-    title: "Task dihapus",
-    description: "Task sudah dihapus dari papan.",
-  },
-  failed: {
-    title: "Gagal memperbarui papan",
-    description: "Terjadi kesalahan saat menyimpan perubahan. Silakan coba lagi.",
-    isError: true,
-  },
-};
+export type { AlertType };
 
 export function AlertDemo({
   alertType,

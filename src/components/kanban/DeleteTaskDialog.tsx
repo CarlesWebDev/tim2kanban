@@ -13,16 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog';
-import type { Task } from '../../types/kanban';
-import { AlertType } from './Alert';
-
-interface DeleteTaskDialogProps {
-  task: Task | null;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: (id: string) => Promise<void>;
-  onOpenAlert: (open: boolean) => void;
-  onEditAlertType: (alertType: AlertType) => void;
-}
+import type { DeleteTaskDialogProps } from '../../types/kanban';
 
 export function DeleteTaskDialog({
   task,
@@ -73,7 +64,7 @@ export function DeleteTaskDialog({
             <span className="font-medium text-foreground">
               &ldquo;{task?.title}&rdquo;
             </span>{' '}
-            akan dihapus permanen dari papan dan tidak dapat dikembalikan.
+            akan dihapus permanen dari papan.
           </DialogDescription>
         </DialogHeader>
 
