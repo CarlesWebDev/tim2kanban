@@ -22,7 +22,7 @@ function getDateStamp() {
 }
 
 function getShortId(id: string) {
-  return `TSK-${id.slice(0, 6).toUpperCase()}`;
+  return `TSK-${id.slice(0, 4).toUpperCase()}`;
 }
 
 function formatExportDueDate(dueDate?: string | null) {

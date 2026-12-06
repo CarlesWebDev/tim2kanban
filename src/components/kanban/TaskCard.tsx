@@ -110,7 +110,7 @@ export function TaskCard({
   onDragEnd,
 }: TaskCardProps) {
   const priority = priorityMeta[task.priority];
-  const shortId = `TSK-${task.id.slice(0, 6).toUpperCase()}`;
+  const shortId = `TSK-${task.id.slice(0, 4).toUpperCase()}`;
   const relativeDate = formatRelativeDate(task.createdAt);
   const dueMeta = getDueMeta(task.dueDate, task.status);
 

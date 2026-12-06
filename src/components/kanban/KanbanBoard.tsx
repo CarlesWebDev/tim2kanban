@@ -443,7 +443,7 @@ export function KanbanBoard() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 4 }}
                     transition={{ duration: 0.16, ease: MOTION_EASE }}
-                    className="absolute right-0 z-30 mt-2 w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+                    className="absolute left-0 z-30 mt-2 w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md sm:right-0 sm:left-auto"
                   >
                     <button
                       type="button"
