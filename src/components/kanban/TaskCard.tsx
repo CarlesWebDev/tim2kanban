@@ -132,20 +132,14 @@ export function TaskCard({
             : ""
       } ${isDragging ? "opacity-50" : ""}`}
     >
-      <CardHeader className="gap-2 px-4 pb-0">
+     <CardHeader className="gap-2 px-4 pb-0">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground tabular-nums">
-            <span className="shrink-0">{shortId}</span>
-            {relativeDate && (
-              <>
-                <span className="text-border">·</span>
-                <span className="text-wrap text-break">{relativeDate}</span>
-              </>
-            )}
-          </div>
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+            {shortId}
+          </span>
 
           <div
-            className={`flex items-center gap-1 transition-opacity ${
+            className={`flex shrink-0 items-center gap-0.5 transition-opacity ${
               task.isInnovation
                 ? "opacity-100"
                 : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
@@ -156,7 +150,7 @@ export function TaskCard({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={`h-7 w-7 ${
+                className={`h-6 w-6 ${
                   task.isInnovation
                     ? "text-primary hover:text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -171,7 +165,7 @@ export function TaskCard({
                   task.isInnovation ? "Tugas Urgent" : "Tandai sebagai Urgent"
                 }
               >
-                <Pin className="h-4 w-4" strokeWidth={1.5} />
+                <Pin className="h-3.5 w-3.5" strokeWidth={1.5} />
               </Button>
             )}
             {task.status === "done" && onArchive && (
@@ -179,50 +173,59 @@ export function TaskCard({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                className="h-6 w-6 text-muted-foreground hover:text-foreground"
                 onClick={() => onArchive(task.id)}
                 aria-label="Arsipkan ke riwayat"
                 title="Arsipkan ke riwayat"
               >
-                <Archive className="h-4 w-4" strokeWidth={1.5} />
+                <Archive className="h-3.5 w-3.5" strokeWidth={1.5} />
               </Button>
             )}
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              className="h-6 w-6 text-muted-foreground hover:text-foreground"
               onClick={() => onEdit(task)}
               aria-label="Edit task"
             >
-              <Pencil className="h-4 w-4" strokeWidth={1.5} />
+              <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+              className="h-6 w-6 text-muted-foreground hover:text-destructive"
               onClick={() => onDelete(task.id)}
               aria-label="Hapus task"
             >
-              <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Button>
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          {task.isInnovation && (
-            <Badge
-              variant="outline"
-              className="h-5 rounded border-primary/30 bg-primary/10 px-1.5 text-xs font-medium text-primary"
-            >
-              Urgent
-            </Badge>
-          )}
-          <CardTitle className="text-sm font-medium leading-snug text-foreground">
-            {task.title}
-          </CardTitle>
-        </div>
+        {(task.isInnovation || relativeDate) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {task.isInnovation && (
+              <Badge
+                variant="outline"
+                className="h-5 rounded border-primary/30 bg-primary/10 px-1.5 text-xs font-medium text-primary"
+              >
+                Urgent
+              </Badge>
+            )}
+            {relativeDate && (
+              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                {relativeDate}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Baris 3: Judul Task */}
+        <CardTitle className="text-sm font-medium leading-snug text-foreground">
+          {task.title}
+        </CardTitle>
       </CardHeader>
 
       {(task.description || task.assignee || dueMeta) && (
