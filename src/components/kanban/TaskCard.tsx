@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Calendar, Pencil, Pin, Trash2, User } from "lucide-react";
+import { Archive, Calendar, Pencil, Pin, Trash2 } from "lucide-react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import {
@@ -99,6 +99,13 @@ function getDueMeta(dueDate: string | null | undefined, status: TaskStatus) {
   };
 }
 
+function getAssigneeInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function TaskCard({
   task,
   isDragging = false,
@@ -124,19 +131,29 @@ export function TaskCard({
         onDragStart?.(task.id);
       }}
       onDragEnd={() => onDragEnd?.()}
-      className={`group shrink-0 cursor-grab gap-3 rounded-lg border-border/70 bg-card py-3 shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-[border-color,box-shadow,opacity] duration-150 hover:border-foreground/20 hover:shadow-[0_2px_6px_rgba(0,0,0,0.06)] active:cursor-grabbing dark:shadow-none dark:hover:shadow-none ${
+      className={`group shrink-0 cursor-grab gap-3 rounded-sm border-[1.5px] border-border bg-card py-3.5 brutal-shadow brutal-press hover:border-foreground/35 active:cursor-grabbing ${
         task.isInnovation
-          ? "border-l-2 border-l-primary"
+          ? "border-l-4 border-l-primary"
           : task.priority === "high"
-            ? "border-l-2 border-l-rose-500"
+            ? "border-l-4 border-l-rose-500"
             : ""
-      } ${isDragging ? "opacity-50" : ""}`}
+      } ${isDragging ? "opacity-45" : ""}`}
     >
-     <CardHeader className="gap-2 px-4 pb-0">
+      <CardHeader className="gap-2 px-3.5 pb-0">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            {shortId}
-          </span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+              {shortId}
+            </span>
+            {task.isInnovation && (
+              <Badge
+                variant="outline"
+                className="h-4.5 rounded-[2px] border-primary/50 bg-primary/15 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-primary"
+              >
+                Urgent
+              </Badge>
+            )}
+          </div>
 
           <div
             className={`flex shrink-0 items-center gap-0.5 transition-opacity ${
@@ -204,53 +221,35 @@ export function TaskCard({
           </div>
         </div>
 
-        {(task.isInnovation || relativeDate) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {task.isInnovation && (
-              <Badge
-                variant="outline"
-                className="h-5 rounded border-primary/30 bg-primary/10 px-1.5 text-xs font-medium text-primary"
-              >
-                Urgent
-              </Badge>
-            )}
-            {relativeDate && (
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                {relativeDate}
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* Baris 3: Judul Task */}
         <CardTitle className="text-sm font-medium leading-snug text-foreground">
           {task.title}
         </CardTitle>
       </CardHeader>
 
-      {(task.description || task.assignee || dueMeta) && (
-        <CardContent className="space-y-2 px-4 py-0">
+      {(task.description || dueMeta || relativeDate) && (
+        <CardContent className="space-y-2.5 px-3.5 py-0">
           {task.description && (
             <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
               {task.description}
             </p>
           )}
-          {(task.assignee || dueMeta) && (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              {task.assignee && (
-                <span className="inline-flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span className="max-w-28 truncate">{task.assignee}</span>
-                </span>
-              )}
+          {(dueMeta || relativeDate) && (
+            <div className="flex flex-wrap items-center gap-1.5">
               {dueMeta && (
                 <span
-                  className={`inline-flex items-center gap-1.5 tabular-nums ${
-                    dueMeta.isUrgent ? "font-medium text-destructive" : ""
+                  className={`inline-flex items-center gap-1 rounded-[3px] border px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                    dueMeta.isUrgent
+                      ? "border-destructive/40 bg-destructive/12 font-semibold text-destructive"
+                      : "border-border/80 bg-muted/70 text-muted-foreground"
                   }`}
                 >
-                  <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <Calendar className="h-3 w-3" strokeWidth={1.5} />
                   <span>{dueMeta.label}</span>
+                </span>
+              )}
+              {relativeDate && !dueMeta && (
+                <span className="font-mono text-[11px] text-muted-foreground/80 tabular-nums">
+                  {relativeDate}
                 </span>
               )}
             </div>
@@ -258,20 +257,34 @@ export function TaskCard({
         </CardContent>
       )}
 
-      <CardFooter className="flex items-center justify-between gap-2 border-t border-border/50 px-4 pt-3">
-        <Badge
-          variant="outline"
-          className="h-6 gap-1.5 rounded-md border-border/70 bg-muted/40 px-2 text-xs font-normal text-foreground/80"
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${priority.dotClass}`} />
-          {priority.label}
-        </Badge>
+      <CardFooter className="flex items-center justify-between gap-2 border-t border-border/70 px-3.5 pt-2.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Badge
+            variant="outline"
+            className="h-5.5 gap-1.5 rounded-[3px] border-border bg-muted/50 px-1.5 font-mono text-[10px] font-medium text-foreground/85"
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${priority.dotClass}`} />
+            {priority.label}
+          </Badge>
+
+          {task.assignee && (
+            <span
+              className="inline-flex min-w-0 items-center gap-1 rounded-[3px] border border-border bg-muted/40 py-0.5 pr-1.5 pl-0.5 text-[11px] text-muted-foreground"
+              title={`PIC: ${task.assignee}`}
+            >
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border border-foreground/15 bg-background font-mono text-[9px] font-bold text-foreground/85">
+                {getAssigneeInitials(task.assignee)}
+              </span>
+              <span className="max-w-16 truncate">{task.assignee}</span>
+            </span>
+          )}
+        </div>
 
         <Select
           value={task.status}
           onValueChange={(val) => onStatusChange(task.id, val as TaskStatus)}
         >
-          <SelectTrigger className="h-6 w-auto gap-1.5 rounded-md border-transparent bg-transparent px-2 text-xs text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground focus:ring-0">
+          <SelectTrigger className="h-6 w-auto shrink-0 gap-1 rounded-md border-transparent bg-transparent px-1.5 text-[11px] text-muted-foreground shadow-none hover:bg-muted/70 hover:text-foreground focus:ring-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">

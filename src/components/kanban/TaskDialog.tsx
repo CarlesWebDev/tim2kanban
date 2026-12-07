@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
-import { MOTION_EASE } from "@/components/motion/MotionProvider";
+import {
+  MOTION_EASE,
+  MOTION_SPRING_SNAPPY,
+} from "@/components/motion/MotionProvider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -97,7 +100,7 @@ export function TaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 border-border/80 sm:max-w-[440px]">
+      <DialogContent className="gap-5 rounded-md border-[1.5px] border-foreground/20 bg-card brutal-shadow-md sm:max-w-[460px]">
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-base font-medium tracking-tight">
             {initialTask ? "Edit Task" : "Task Baru"}
@@ -155,7 +158,7 @@ export function TaskDialog({
               )}
             />
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
               <FormField
                 control={form.control}
                 name="status"
@@ -201,27 +204,61 @@ export function TaskDialog({
                     <FormLabel className="text-xs font-medium text-foreground/80">
                       Prioritas
                     </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="h-9 w-full text-xs">
-                          <SelectValue placeholder="Pilih prioritas" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="low" className="text-xs">
-                          Rendah
-                        </SelectItem>
-                        <SelectItem value="medium" className="text-xs">
-                          Sedang
-                        </SelectItem>
-                        <SelectItem value="high" className="text-xs">
-                          Tinggi
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <div
+                        role="radiogroup"
+                        aria-label="Pilih prioritas"
+                        className="grid h-9 grid-cols-3 rounded-sm border-[1.5px] border-border bg-muted/55 p-0.5"
+                      >
+                        {(
+                          [
+                            {
+                              value: "low",
+                              label: "Rendah",
+                              dot: "bg-emerald-500",
+                            },
+                            {
+                              value: "medium",
+                              label: "Sedang",
+                              dot: "bg-amber-500",
+                            },
+                            {
+                              value: "high",
+                              label: "Tinggi",
+                              dot: "bg-rose-500",
+                            },
+                          ] as const
+                        ).map((opt) => {
+                          const active = field.value === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => field.onChange(opt.value)}
+                              className={`relative inline-flex items-center justify-center gap-1.5 rounded-[3px] font-mono text-[11px] font-medium transition-colors ${
+                                active
+                                  ? "text-foreground"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {active && (
+                                <motion.span
+                                  layoutId="task-priority-pill"
+                                  transition={MOTION_SPRING_SNAPPY}
+                                  className="absolute inset-0 rounded-[3px] border border-foreground/20 bg-background brutal-shadow"
+                                />
+                              )}
+                              <span
+                                className={`relative z-10 h-1.5 w-1.5 rounded-full ${opt.dot}`}
+                              />
+                              <span className="relative z-10">{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </FormControl>
                     <FormMessage className="text-xs" />
                   </FormItem>
                 )}
@@ -322,6 +359,7 @@ export function TaskDialog({
               <Button
                 type="submit"
                 size="sm"
+                className="rounded-sm border-[1.5px] border-foreground/85 font-medium brutal-shadow-primary brutal-press"
                 disabled={form.formState.isSubmitting}
               >
                 {form.formState.isSubmitting

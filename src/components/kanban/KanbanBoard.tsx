@@ -12,7 +12,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useShallow } from "zustand/react/shallow";
 import {
   exportTasksToExcel,
@@ -20,7 +20,11 @@ import {
 } from "@/app/lib/exportTasks";
 import { useOnlineStatus } from "@/app/lib/useOnlineStatus";
 import { WIP_LIMIT } from "@/data/kanban";
-import { MOTION_EASE } from "@/components/motion/MotionProvider";
+import {
+  MOTION_EASE,
+  MOTION_SPRING,
+  MOTION_SPRING_SNAPPY,
+} from "@/components/motion/MotionProvider";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -357,33 +361,39 @@ export function KanbanBoard() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-border/60 bg-background">
+      <div className="shrink-0 border-b-[1.5px] border-border bg-background">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-base font-medium tracking-tight text-foreground">
+            <h1 className="font-mono text-sm font-semibold uppercase tracking-wider text-foreground">
               Papan Tugas
             </h1>
             <span className="text-border">/</span>
             <div data-tour="progress-bar" className="flex items-center gap-2">
               <div
-                className="flex h-1.5 w-24 overflow-hidden rounded-full bg-muted"
+                className="flex h-2 w-24 overflow-hidden rounded-[2px] border border-border bg-muted"
                 aria-label={`${progress.done} dari ${progress.total} tugas selesai`}
               >
                 <motion.div
                   initial={false}
                   animate={{ width: `${progress.donePct}%` }}
-                  transition={{ duration: 0.3, ease: MOTION_EASE }}
+                  transition={MOTION_SPRING}
                   className="h-full bg-emerald-500"
                 />
                 <motion.div
                   initial={false}
                   animate={{ width: `${progress.inProgressPct}%` }}
-                  transition={{ duration: 0.3, ease: MOTION_EASE }}
+                  transition={MOTION_SPRING}
                   className="h-full bg-primary"
                 />
               </div>
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
                 {progress.done}/{progress.total} selesai
+                {progress.total > 0 && (
+                  <span className="text-muted-foreground/70">
+                    {" "}
+                    · {Math.round(progress.donePct)}%
+                  </span>
+                )}
               </span>
             </div>
           </div>
@@ -396,10 +406,10 @@ export function KanbanBoard() {
               <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
               <Input
                 ref={searchInputRef}
-                placeholder="Cari"
+                placeholder="Cari tugas..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8 bg-muted/40 pr-8 pl-8 text-xs shadow-none focus-visible:bg-background"
+                className="h-8 bg-muted/50 pr-8 pl-8 text-xs shadow-none focus-visible:bg-background"
               />
               {searchQuery ? (
                 <button
@@ -482,7 +492,7 @@ export function KanbanBoard() {
               )}
             </Button>
 
-            <div data-tour="export-menu" className="relative">
+            <div ref={exportMenuRef} data-tour="export-menu" className="relative">
               <Button
                 type="button"
                 variant="outline"
@@ -566,12 +576,12 @@ export function KanbanBoard() {
               <Button
                 type="button"
                 size="sm"
-                className="h-8 gap-2 px-3 text-xs shadow-none"
+                className="h-8 gap-2 rounded-sm border-[1.5px] border-foreground/85 px-3 text-xs font-medium brutal-shadow-primary brutal-press"
                 onClick={() => handleOpenCreate("todo")}
               >
-                <Plus className="h-4 w-4" strokeWidth={1.5} />
+                <Plus className="h-4 w-4" strokeWidth={1.75} />
                 <span>Tambah Task</span>
-                <kbd className="hidden h-5 items-center rounded border border-primary-foreground/25 bg-primary-foreground/15 px-1.5 font-mono text-xs text-primary-foreground sm:inline-flex">
+                <kbd className="hidden h-5 items-center rounded-[2px] border border-primary-foreground/30 bg-primary-foreground/15 px-1.5 font-mono text-[11px] text-primary-foreground sm:inline-flex">
                   N
                 </kbd>
               </Button>
@@ -613,177 +623,227 @@ export function KanbanBoard() {
           </div>
         )}
 
-        {error && (
+        {error && isOnline && (
           <div className="shrink-0 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive">
             {error}
           </div>
         )}
 
         {isLoading ? (
-          <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
+          <div className="flex flex-1 items-center justify-center font-mono text-xs uppercase tracking-wider text-muted-foreground">
             Memuat tugas...
           </div>
         ) : (
-          <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:min-h-0 xl:grid-cols-4 xl:grid-rows-1">
-            {columns.map((column, columnIndex) => {
-              const columnTasks = tasksByStatus[column.id];
-              const isDropTarget = dragOverColumn === column.id;
+          <LayoutGroup id="kanban-board-tasks">
+            <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:min-h-0 xl:grid-cols-4 xl:grid-rows-1">
+              {columns.map((column, columnIndex) => {
+                const columnTasks = tasksByStatus[column.id];
+                const isDropTarget = dragOverColumn === column.id;
+                const isWipFull =
+                  column.id === "in-progress" && columnTasks.length >= WIP_LIMIT;
 
-              return (
-                <motion.section
-                  key={column.id}
-                  data-tour={`col-${column.id}`}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.32,
-                    delay: columnIndex * 0.045,
-                    ease: MOTION_EASE,
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = "move";
-                    if (dragOverColumn !== column.id) {
-                      setDragOverColumn(column.id);
-                    }
-                  }}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                      setDragOverColumn((current) =>
-                        current === column.id ? null : current,
-                      );
-                    }
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const droppedId =
-                      e.dataTransfer.getData("text/plain") || draggingTaskId;
-                    setDragOverColumn(null);
-                    setDraggingTaskId(null);
-                    if (!droppedId) return;
-                    const target = tasks.find((t) => t.id === droppedId);
-                    if (target && target.status !== column.id) {
-                      void handleStatusChange(droppedId, column.id);
-                    }
-                  }}
-                  className={`flex flex-col rounded-xl border p-3 transition-colors duration-150 xl:min-h-0 xl:overflow-hidden ${
-                    isDropTarget
-                      ? "border-primary/50 bg-muted/45"
-                      : "border-border/60 bg-muted/25"
-                  }`}
-                >
-                  <div className="mb-3 flex shrink-0 items-center justify-between px-1">
-                    <div data-tour="progress-bar" className="flex items-center gap-2">
-                      <ColumnIcon status={column.id} />
-                      <h2 className="text-xs font-medium text-foreground/90">
-                        {column.title}
-                      </h2>
-                      <Badge
-                        variant="secondary"
-                        className={`h-5 min-w-5 justify-center rounded-md px-1.5 text-xs font-medium tabular-nums ${
-                          column.id === "in-progress" &&
-                          columnTasks.length >= WIP_LIMIT
-                            ? "border border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                            : ""
-                        }`}
-                      >
-                        {column.id === "in-progress"
-                          ? `${columnTasks.length}/${WIP_LIMIT}`
-                          : columnTasks.length}
-                      </Badge>
-                      {column.id === "in-progress" &&
-                        columnTasks.length >= WIP_LIMIT && (
-                          <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                            WIP penuh
-                          </span>
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      {column.id === "done" && columnTasks.length > 0 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                          onClick={() => void handleArchiveAllDone()}
-                          aria-label="Arsipkan semua tugas Done"
-                          title="Arsipkan semua ke Riwayat"
-                        >
-                          <Archive className="h-4 w-4" strokeWidth={1.5} />
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                        onClick={() => handleOpenCreate(column.id)}
-                        aria-label={`Tambah task ke ${column.title}`}
-                      >
-                        <Plus className="h-4 w-4" strokeWidth={1.5} />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
-                    {columnTasks.length === 0 ? (
-                      <motion.div
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.2, ease: MOTION_EASE }}
-                        className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-border/60 px-4 py-10 text-center"
-                      >
-                        <p className="text-xs text-muted-foreground">
-                          Belum ada tugas
-                        </p>
-                        {/* <button
-                          type="button"
-                          onClick={() => handleOpenCreate(column.id)}
-                          className="mt-2 text-xs font-medium text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
-                        >
-                          Tambah ke {column.title}
-                        </button> */}
-                      </motion.div>
-                    ) : (
-                      <div className="space-y-3">
-                        <AnimatePresence mode="popLayout" initial={false}>
-                          {columnTasks.map((task) => (
-                            <motion.div
-                              key={task.id}
-                              layout="position"
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -6 }}
-                              transition={{
-                                duration: 0.2,
-                                ease: MOTION_EASE,
-                              }}
+                return (
+                  <motion.section
+                    key={column.id}
+                    data-tour={`col-${column.id}`}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      scale: isDropTarget ? 1.008 : 1,
+                    }}
+                    transition={{
+                      opacity: { duration: 0.28, delay: columnIndex * 0.04, ease: MOTION_EASE },
+                      y: { ...MOTION_SPRING, delay: columnIndex * 0.04 },
+                      scale: MOTION_SPRING_SNAPPY,
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      if (dragOverColumn !== column.id) {
+                        setDragOverColumn(column.id);
+                      }
+                    }}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                        setDragOverColumn((current) =>
+                          current === column.id ? null : current,
+                        );
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const droppedId =
+                        e.dataTransfer.getData("text/plain") || draggingTaskId;
+                      setDragOverColumn(null);
+                      setDraggingTaskId(null);
+                      if (!droppedId) return;
+                      const target = tasks.find((t) => t.id === droppedId);
+                      if (target && target.status !== column.id) {
+                        void handleStatusChange(droppedId, column.id);
+                      }
+                    }}
+                    className={`flex flex-col rounded-md border-[1.5px] p-3 transition-colors duration-150 xl:min-h-0 xl:overflow-hidden ${
+                      isDropTarget
+                        ? "bg-dot-grid border-primary bg-primary/[0.06]"
+                        : "border-border bg-muted/45"
+                    }`}
+                  >
+                    <div className="mb-3 shrink-0 space-y-2 border-b border-border/70 pb-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <ColumnIcon status={column.id} />
+                          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                            {column.title}
+                          </h2>
+                          <motion.div
+                            key={`${column.id}-${columnTasks.length}`}
+                            initial={{ scale: 0.8, opacity: 0.6 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={MOTION_SPRING_SNAPPY}
+                          >
+                            <Badge
+                              variant="secondary"
+                              className={`h-5 min-w-5 justify-center rounded-sm border px-1.5 font-mono text-[11px] font-semibold tabular-nums ${
+                                isWipFull
+                                  ? "border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                  : "border-foreground/15 bg-background text-foreground/85"
+                              }`}
                             >
-                              <TaskCard
-                                task={task}
-                                isDragging={draggingTaskId === task.id}
-                                onEdit={handleOpenEdit}
-                                onDelete={handleRequestDelete}
-                                onStatusChange={handleStatusChange}
-                                onToggleInnovation={handleToggleInnovation}
-                                onArchive={handleArchiveTask}
-                                onDragStart={setDraggingTaskId}
-                                onDragEnd={() => {
-                                  setDraggingTaskId(null);
-                                  setDragOverColumn(null);
-                                }}
-                              />
-                            </motion.div>
-                          ))}
-                        </AnimatePresence>
+                              {column.id === "in-progress"
+                                ? `${columnTasks.length}/${WIP_LIMIT}`
+                                : columnTasks.length}
+                            </Badge>
+                          </motion.div>
+                          {isWipFull && (
+                            <motion.span
+                              initial={{ opacity: 0, x: -4 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={MOTION_SPRING_SNAPPY}
+                              className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300"
+                            >
+                              WIP penuh
+                            </motion.span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-0.5">
+                          {column.id === "done" && columnTasks.length > 0 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 rounded-sm text-muted-foreground hover:text-foreground"
+                              onClick={() => void handleArchiveAllDone()}
+                              aria-label="Arsipkan semua tugas Done"
+                              title="Arsipkan semua ke Riwayat"
+                            >
+                              <Archive className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 rounded-sm text-muted-foreground hover:text-foreground"
+                            onClick={() => handleOpenCreate(column.id)}
+                            aria-label={`Tambah task ke ${column.title}`}
+                          >
+                            <Plus className="h-4 w-4" strokeWidth={1.75} />
+                          </Button>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                </motion.section>
-              );
-            })}
-          </div>
+
+                      {column.id === "in-progress" && columnTasks.length > 0 && (
+                        <div className="h-1.5 w-full overflow-hidden rounded-[2px] border border-border/80 bg-background/70">
+                          <motion.div
+                            initial={false}
+                            animate={{
+                              width: `${Math.min(100, (columnTasks.length / WIP_LIMIT) * 100)}%`,
+                            }}
+                            transition={MOTION_SPRING}
+                            className={`h-full ${
+                              isWipFull ? "bg-amber-500" : "bg-primary"
+                            }`}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
+                      {columnTasks.length === 0 ? (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={MOTION_SPRING}
+                          className="flex h-full min-h-36 flex-col items-center justify-center rounded-sm border-[1.5px] border-dashed border-border bg-background/50 px-4 py-8 text-center"
+                        >
+                          <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                            Belum ada tugas
+                          </p>
+                          {/* <button
+                            type="button"
+                            onClick={() => handleOpenCreate(column.id)}
+                            className="mt-2.5 inline-flex items-center gap-1 rounded-sm border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground/85 brutal-shadow brutal-press hover:text-foreground"
+                          >
+                            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            <span>Tambah tugas</span>
+                          </button> */}
+                        </motion.div>
+                      ) : (
+                        <div className="space-y-2.5 pb-1">
+                          <AnimatePresence mode="popLayout" initial={false}>
+                            {columnTasks.map((task, taskIndex) => (
+                              <motion.div
+                                key={task.id}
+                                layout
+                                layoutId={`task-card-${task.id}`}
+                                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.96 }}
+                                transition={{
+                                  layout: MOTION_SPRING,
+                                  opacity: { duration: 0.18 },
+                                  y: {
+                                    ...MOTION_SPRING,
+                                    delay: Math.min(taskIndex * 0.025, 0.15),
+                                  },
+                                  scale: MOTION_SPRING_SNAPPY,
+                                }}
+                              >
+                                <TaskCard
+                                  task={task}
+                                  isDragging={draggingTaskId === task.id}
+                                  onEdit={handleOpenEdit}
+                                  onDelete={handleRequestDelete}
+                                  onStatusChange={handleStatusChange}
+                                  onToggleInnovation={handleToggleInnovation}
+                                  onArchive={handleArchiveTask}
+                                  onDragStart={setDraggingTaskId}
+                                  onDragEnd={() => {
+                                    setDraggingTaskId(null);
+                                    setDragOverColumn(null);
+                                  }}
+                                />
+                              </motion.div>
+                            ))}
+                          </AnimatePresence>
+                          {/* <button
+                            type="button"
+                            onClick={() => handleOpenCreate(column.id)}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-sm border border-dashed border-transparent py-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground transition-colors hover:border-border hover:bg-background/70 hover:text-foreground"
+                          >
+                            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            <span>Tambah tugas</span>
+                          </button> */}
+                        </div>
+                      )}
+                    </div>
+                  </motion.section>
+                );
+              })}
+            </div>
+          </LayoutGroup>
         )}
       </div>
 
